@@ -1,15 +1,73 @@
 import { escapeHtml } from '../dom.js';
-import { getActiveProfile, getGameSave, isGamePackEnabled, loadDeviceSettings } from '../storage.js';
+import {
+  getActiveProfile,
+  getGameSave,
+  getVisibleProfiles,
+  isGamePackEnabled,
+  loadDeviceSettings
+} from '../storage.js';
 import { getActiveBuddy, getUnlockedCompanions, isCompanionUnlocked } from '../progression.js';
+import { getSuperMeowSummary, loadSuperMeowSave } from '../../games/super-meow-training/state.js';
+import { getCatProfileById } from '../../games/super-meow-training/config.js';
 
-export function renderArcadeView({ container, familyState, games, deviceSettings = null }) {
+export function renderArcadeView({
+  container,
+  familyState,
+  games,
+  deviceSettings = null,
+  superSpecialEnabled = false,
+  secretToastMsg = ''
+}) {
   if (!container) return;
-  const activeProfile = getActiveProfile(familyState);
+  const visibleProfiles = getVisibleProfiles(familyState, superSpecialEnabled);
+  const activeProfile = getActiveProfile(familyState, superSpecialEnabled);
   const effectiveDeviceSettings = deviceSettings || loadDeviceSettings(games);
   const profileOwnedGames = games.filter(g => g.assignedProfileId === activeProfile.id);
-  const assignedGames = profileOwnedGames.filter(g => isGamePackEnabled(effectiveDeviceSettings, g.id));
+  const assignedGames = profileOwnedGames.filter(g => {
+    if (g.isSecretDeviceGame) return Boolean(superSpecialEnabled);
+    return isGamePackEnabled(effectiveDeviceSettings, g.id);
+  });
 
   const renderGameCard = (game) => {
+    if (game.gameType === 'custom-world' && game.id === 'super-meow-training') {
+      const meowSave = loadSuperMeowSave();
+      const summary = getSuperMeowSummary(meowSave);
+      const selectedCat = getCatProfileById(summary.selectedCatId);
+      return `
+        <button
+          type="button"
+          class="arcade-game-card featured super-meow-arcade-card"
+          data-card-theme="super-meow"
+          data-action="open-game"
+          data-game-id="${escapeHtml(game.id)}"
+        >
+          <div class="arcade-game-top">
+            <div class="arcade-buddy-thumb">
+              <img src="${escapeHtml(selectedCat.avatar)}" alt="${escapeHtml(selectedCat.name)}" />
+            </div>
+            <div class="arcade-game-title-wrap">
+              <div class="arcade-game-badges">
+                <span class="tribe-pill super-special-pill">${escapeHtml(game.gradeLabel)}</span>
+                ${game.authorCredit ? `<span class="author-credit-pill">✨ ${escapeHtml(game.authorCredit)}</span>` : ''}
+              </div>
+              <h3>${escapeHtml(game.title)}</h3>
+              <p>🐱 Hero Cat: ${escapeHtml(selectedCat.name)} (${escapeHtml(selectedCat.colorLabel)}) • Misty, Fang &amp; Alicia</p>
+            </div>
+          </div>
+          <p class="arcade-game-desc">${escapeHtml(game.cardDescription)}</p>
+          <div class="arcade-game-stats">
+            <span>⚡ Abilities: ${summary.abilitiesCount} / 3</span>
+            <span>📸 Realistic Photos: ${summary.realisticUnlocked ? 'Unlocked! ✨' : '1st Grade Goal (65)'}</span>
+            <span>👑 Queen Wins: ${summary.totalQueenWins}</span>
+          </div>
+          <div class="arcade-play-cta">
+            <span>Enter the Barn &amp; Join War</span>
+            <span>Play →</span>
+          </div>
+        </button>
+      `;
+    }
+
     const save = getGameSave(familyState, activeProfile.id, game);
     const buddy = getActiveBuddy(save, game);
     const isTimedSprint = game.gameType === 'timed-sprint';
@@ -68,10 +126,16 @@ export function renderArcadeView({ container, familyState, games, deviceSettings
     `;
   };
 
+  const isSuperSpecialShelf = activeProfile.id === 'super_special';
+  const shelfHeading = isSuperSpecialShelf
+    ? `<span>✨ Super Special</span><span class="shelf-badge super-special-badge">Secret Device World</span>`
+    : `<span>${escapeHtml(activeProfile.avatar)} ${escapeHtml(activeProfile.name)}’s Math Quest</span><span class="shelf-badge">Picked for You</span>`;
+
   container.innerHTML = `
+    ${secretToastMsg ? `<div id="secret-device-toast" class="secret-device-toast" role="status">${escapeHtml(secretToastMsg)}</div>` : ''}
     <header class="arcade-topbar">
       <div class="arcade-brand">
-        <div class="arcade-logo-badge">🎓</div>
+        <button type="button" class="arcade-logo-badge" style="cursor:default;" data-action="arcade-logo-secret-tap" aria-label="Family Math Arcade">🎓</button>
         <div>
           <h1>Family Math Arcade</h1>
           <p>Choose your profile and jump into your math adventure!</p>
@@ -79,10 +143,10 @@ export function renderArcadeView({ container, familyState, games, deviceSettings
       </div>
       <div class="arcade-right-controls">
         <div class="profile-switcher" role="group" aria-label="Kid Profiles">
-          ${familyState.profiles.map(p => `
+          ${visibleProfiles.map(p => `
             <button
               type="button"
-              class="profile-pill ${p.id === activeProfile.id ? 'active' : ''}"
+              class="profile-pill ${p.id === activeProfile.id ? 'active' : ''} ${p.isSecret ? 'secret-profile-pill' : ''}"
               data-action="select-profile"
               data-profile-id="${escapeHtml(p.id)}"
             >
@@ -103,8 +167,7 @@ export function renderArcadeView({ container, familyState, games, deviceSettings
     <section class="arcade-shelf">
       <div class="arcade-shelf-header">
         <h2 class="arcade-shelf-title">
-          <span>${escapeHtml(activeProfile.avatar)} ${escapeHtml(activeProfile.name)}’s Math Quest</span>
-          <span class="shelf-badge">Picked for You</span>
+          ${shelfHeading}
         </h2>
       </div>
       ${assignedGames.length > 0 ? `

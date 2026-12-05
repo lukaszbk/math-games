@@ -5,6 +5,7 @@ import { SUPERKITTIES_SHAPES_GAME } from './superkitties-shapes/index.js';
 import { MEOW_TRAINING_GAME } from './meow-training/index.js';
 import { ADDITION_SUBTRACTION_GAME } from './addition-subtraction/index.js';
 import { HUNDREDS_CHART_GAME } from './hundreds-chart/index.js';
+import { SUPER_MEOW_TRAINING_GAME } from './super-meow-training/index.js';
 
 export const GAMES = [
   FACTORS_AND_MULTIPLES_GAME,
@@ -16,8 +17,21 @@ export const GAMES = [
   HUNDREDS_CHART_GAME
 ];
 
-export const GAMES_BY_ID = Object.fromEntries(GAMES.map(g => [g.id, g]));
+export const SECRET_GAMES = [
+  SUPER_MEOW_TRAINING_GAME
+];
+
+export const ALL_GAMES = [
+  ...GAMES,
+  ...SECRET_GAMES
+];
+
+export const GAMES_BY_ID = Object.fromEntries(ALL_GAMES.map(g => [g.id, g]));
 
 export function getGameById(id) {
   return GAMES_BY_ID[id] || null;
+}
+
+export function getVisibleGames(superSpecialEnabled = false) {
+  return superSpecialEnabled ? ALL_GAMES : GAMES;
 }
