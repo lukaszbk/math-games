@@ -1,22 +1,32 @@
-import { GAMES, getGameById } from './games/registry.js';
+import { GAMES, getGameById, getVisibleGames } from './games/registry.js';
 import { SFX, setSoundEnabled } from './shared/audio.js';
 import { resolveStudyBuddyId } from './shared/progression.js';
 import {
+  SUPER_SPECIAL_PROFILE,
+  createSecretTapTracker,
   getActiveProfile,
   getGameSave,
   isGamePackEnabled,
+  isSuperSpecialDeviceEnabled,
   loadDeviceSettings,
   loadFamilyState,
   saveDeviceSettings,
-  saveFamilyState
+  saveFamilyState,
+  setSuperSpecialDeviceEnabled
 } from './shared/storage.js';
-import { renderArcadeView } from './shared/views/arcade-view.js?v=7';
-import { renderGameHubShell } from './shared/views/game-hub-view.js?v=7';
-import { createArenaController } from './shared/views/arena-view.js?v=7';
-import { createParentsController } from './shared/views/parents-view.js?v=7';
+import { renderArcadeView } from './shared/views/arcade-view.js?v=8';
+import { renderGameHubShell } from './shared/views/game-hub-view.js?v=8';
+import { createArenaController } from './shared/views/arena-view.js?v=8';
+import { createParentsController } from './shared/views/parents-view.js?v=8';
+import { createSuperMeowController } from './games/super-meow-training/controller.js?v=8';
 
 let familyState = loadFamilyState(GAMES);
 let deviceSettings = loadDeviceSettings(GAMES);
+let superSpecialEnabled = isSuperSpecialDeviceEnabled();
+const secretTapTracker = createSecretTapTracker({ requiredTaps: 7, windowMs: 4000 });
+let secretToastMsg = '';
+let secretToastTimer = null;
+
 setSoundEnabled(familyState.soundOn);
 
 let currentGameId = GAMES[0].id;
@@ -24,6 +34,7 @@ let currentTab = 'play';
 let activeSanctuaryFilter = 'All';
 
 const shellEl = document.getElementById('shell-main');
+const superMeowEl = document.getElementById('super-meow-screen');
 const arenaEl = document.getElementById('arena-screen');
 const confettiLayerEl = document.getElementById('confetti-layer');
 const modalResultsEl = document.getElementById('modal-results');
@@ -31,15 +42,34 @@ const modalUnlockEl = document.getElementById('modal-unlock');
 const modalDetailEl = document.getElementById('modal-dragon-detail');
 
 function persistFamily() {
+  // Never leak the device-only secret profile selection into shared family saves
+  const prevActive = familyState.activeProfileId;
+  if (prevActive === SUPER_SPECIAL_PROFILE.id) {
+    familyState.activeProfileId = 'grade3';
+  }
   saveFamilyState(familyState);
+  familyState.activeProfileId = prevActive;
 }
 
 function persistDeviceSettings() {
   saveDeviceSettings(deviceSettings);
 }
 
+function showSecretToast(msg) {
+  if (secretToastTimer) clearTimeout(secretToastTimer);
+  secretToastMsg = msg;
+  secretToastTimer = setTimeout(() => {
+    secretToastMsg = '';
+    secretToastTimer = null;
+    const toastEl = document.getElementById('secret-device-toast');
+    if (toastEl) toastEl.remove();
+  }, 3200);
+}
+
 function isGameAvailableForProfile(game, profile) {
-  return Boolean(game && profile && game.assignedProfileId === profile.id && isGamePackEnabled(deviceSettings, game.id));
+  if (!game || !profile || game.assignedProfileId !== profile.id) return false;
+  if (game.isSecretDeviceGame) return Boolean(superSpecialEnabled);
+  return isGamePackEnabled(deviceSettings, game.id);
 }
 
 const VALID_GAME_TABS = new Set(['play', 'sanctuary', 'guide', 'parents']);
@@ -71,21 +101,52 @@ function navigateHash(hash) {
 }
 
 function getActiveContext() {
-  const profile = getActiveProfile(familyState);
+  const profile = getActiveProfile(familyState, false);
   const owned = GAMES.find(g => isGameAvailableForProfile(g, profile))
     || GAMES.find(g => g.assignedProfileId === profile.id)
     || GAMES[0];
   const candidate = getGameById(currentGameId);
-  const gameDef = isGameAvailableForProfile(candidate, profile) ? candidate : owned;
+  const gameDef = (candidate && !candidate.isSecretDeviceGame && isGameAvailableForProfile(candidate, profile))
+    ? candidate
+    : owned;
   const gameSave = getGameSave(familyState, profile.id, gameDef);
   return { familyState, profile, gameDef, gameSave };
 }
 
 let arenaController = null;
 let parentsController = null;
+let superMeowController = null;
 
 function renderCurrentView() {
   const route = parseRoute(window.location.hash);
+
+  if (route.screen === 'game' && route.gameId === 'super-meow-training') {
+    if (!superSpecialEnabled) {
+      if (superMeowController && superMeowController.isActive()) superMeowController.close();
+      shellEl.classList.remove('hidden');
+      window.history.replaceState(null, '', '#/');
+      renderArcadeView({
+        container: shellEl,
+        familyState,
+        games: getVisibleGames(false),
+        deviceSettings,
+        superSpecialEnabled: false,
+        secretToastMsg
+      });
+      return;
+    }
+    shellEl.classList.add('hidden');
+    document.title = 'SUPER MEOW TRIANING!!!!!!!!!!!!!!';
+    if (superMeowController && !superMeowController.isActive()) {
+      superMeowController.open();
+    }
+    return;
+  }
+
+  if (superMeowController && superMeowController.isActive()) {
+    superMeowController.close();
+  }
+  shellEl.classList.remove('hidden');
 
   if (route.screen === 'arcade') {
     document.body.dataset.theme = 'parchment';
@@ -93,8 +154,10 @@ function renderCurrentView() {
     renderArcadeView({
       container: shellEl,
       familyState,
-      games: GAMES,
-      deviceSettings
+      games: getVisibleGames(superSpecialEnabled),
+      deviceSettings,
+      superSpecialEnabled,
+      secretToastMsg
     });
     return;
   }
@@ -109,11 +172,12 @@ function renderCurrentView() {
     return;
   }
 
-  // Game screen (enforcing per-profile ownership and device-enabled packs)
-  const profile = getActiveProfile(familyState);
+  // Standard Game screen (enforcing per-profile ownership and device-enabled packs)
+  const profile = getActiveProfile(familyState, superSpecialEnabled);
   const requestedGame = getGameById(route.gameId);
   const editingCurrentParentsTab = Boolean(
     requestedGame &&
+    !requestedGame.isSecretDeviceGame &&
     currentTab === 'parents' &&
     parentsController.isUnlocked()
   );
@@ -153,13 +217,42 @@ function renderRoute() {
   if (arenaController && arenaController.isActive()) {
     arenaController.resetRound();
   }
+
+  if (route.screen === 'game' && route.gameId === 'super-meow-training') {
+    if (!superSpecialEnabled) {
+      if (superMeowController && superMeowController.isActive()) superMeowController.close();
+      parentsController.lock();
+      window.history.replaceState(null, '', '#/');
+      shellEl.classList.remove('hidden');
+      document.body.dataset.theme = 'parchment';
+      document.title = 'Family Math Arcade';
+      renderArcadeView({
+        container: shellEl,
+        familyState,
+        games: getVisibleGames(false),
+        deviceSettings,
+        superSpecialEnabled: false,
+        secretToastMsg
+      });
+      return;
+    }
+    parentsController.lock();
+    familyState.activeProfileId = SUPER_SPECIAL_PROFILE.id;
+    renderCurrentView();
+    return;
+  }
+
+  if (superMeowController && superMeowController.isActive()) {
+    superMeowController.close();
+  }
   shellEl.classList.remove('hidden');
 
   if (route.screen === 'game') {
-    const profile = getActiveProfile(familyState);
+    const profile = getActiveProfile(familyState, superSpecialEnabled);
     const requestedGame = getGameById(route.gameId);
     const editingCurrentParentsTab = Boolean(
       requestedGame &&
+      !requestedGame.isSecretDeviceGame &&
       route.tab === 'parents' &&
       parentsController.isUnlocked()
     );
@@ -168,7 +261,14 @@ function renderRoute() {
       window.history.replaceState(null, '', '#/');
       document.body.dataset.theme = 'parchment';
       document.title = 'Family Math Arcade';
-      renderArcadeView({ container: shellEl, familyState, games: GAMES, deviceSettings });
+      renderArcadeView({
+        container: shellEl,
+        familyState,
+        games: getVisibleGames(superSpecialEnabled),
+        deviceSettings,
+        superSpecialEnabled,
+        secretToastMsg
+      });
       return;
     }
 
@@ -183,7 +283,7 @@ function renderRoute() {
       parentsController.setContext(profile.id, currentGameId);
     }
   } else if (route.screen === 'arcade-parents') {
-    const profile = getActiveProfile(familyState);
+    const profile = getActiveProfile(familyState, false);
     const assignedGame = GAMES.find(g => isGameAvailableForProfile(g, profile))
       || GAMES.find(g => g.assignedProfileId === profile.id)
       || GAMES[0];
@@ -236,7 +336,7 @@ parentsController = createParentsController({
   },
   onBackToGameOrArcade: () => {
     const route = parseRoute(window.location.hash);
-    const profile = getActiveProfile(familyState);
+    const profile = getActiveProfile(familyState, false);
     const currentGame = getGameById(currentGameId);
     if (route.screen === 'arcade-parents' || !isGameAvailableForProfile(currentGame, profile)) {
       navigateHash('#/');
@@ -251,6 +351,18 @@ parentsController = createParentsController({
   }
 });
 
+superMeowController = createSuperMeowController({
+  mountEl: superMeowEl,
+  confettiLayerEl,
+  onExitToArcade: () => {
+    familyState.activeProfileId = superSpecialEnabled ? SUPER_SPECIAL_PROFILE.id : 'grade3';
+    navigateHash('#/');
+  },
+  onToggleSound: () => {
+    toggleSoundGlobal();
+  }
+});
+
 function toggleSoundGlobal() {
   familyState.soundOn = !familyState.soundOn;
   setSoundEnabled(familyState.soundOn);
@@ -262,6 +374,9 @@ function toggleSoundGlobal() {
   });
   persistFamily();
   if (familyState.soundOn) SFX.tap();
+  if (superMeowController.isActive()) {
+    return;
+  }
   if (arenaController.isActive()) {
     arenaController.updateArenaTopControls();
   } else {
@@ -270,6 +385,10 @@ function toggleSoundGlobal() {
 }
 
 function handleDocumentClick(e) {
+  if (superMeowController && superMeowController.isActive()) {
+    if (superMeowController.handleClick(e)) return;
+  }
+
   if (e.target === modalDetailEl) {
     modalDetailEl.classList.add('hidden');
     return;
@@ -287,9 +406,34 @@ function handleDocumentClick(e) {
   if (parentsController.handleAction(actionEl, renderCurrentView)) return;
 
   switch (action) {
+    case 'arcade-logo-secret-tap': {
+      // Hidden 7-tap device unlock for Super Special (no visible hints anywhere!)
+      if (secretTapTracker.tap()) {
+        superSpecialEnabled = !superSpecialEnabled;
+        setSuperSpecialDeviceEnabled(superSpecialEnabled);
+        if (superSpecialEnabled) {
+          familyState.activeProfileId = SUPER_SPECIAL_PROFILE.id;
+          SFX.hatchFanfare();
+          showSecretToast('✨ Super Special unlocked on this device!');
+        } else {
+          if (familyState.activeProfileId === SUPER_SPECIAL_PROFILE.id) {
+            familyState.activeProfileId = 'grade3';
+          }
+          SFX.tap();
+          showSecretToast('🔒 Super Special hidden on this device.');
+        }
+        renderCurrentView();
+      }
+      return;
+    }
     case 'select-profile': {
       SFX.tap();
       const pid = actionEl.dataset.profileId;
+      if (pid === SUPER_SPECIAL_PROFILE.id && superSpecialEnabled) {
+        familyState.activeProfileId = SUPER_SPECIAL_PROFILE.id;
+        renderCurrentView();
+        return;
+      }
       if (familyState.profiles.some(p => p.id === pid)) {
         familyState.activeProfileId = pid;
         persistFamily();
@@ -300,9 +444,13 @@ function handleDocumentClick(e) {
     case 'open-game': {
       SFX.tap();
       const gid = actionEl.dataset.gameId;
-      const profile = getActiveProfile(familyState);
+      const profile = getActiveProfile(familyState, superSpecialEnabled);
       const targetGame = getGameById(gid);
       if (!isGameAvailableForProfile(targetGame, profile)) return;
+      if (targetGame.id === 'super-meow-training') {
+        navigateHash('#/game/super-meow-training');
+        return;
+      }
       currentTab = 'play';
       activeSanctuaryFilter = 'All';
       navigateHash(`#/game/${gid}`);
@@ -323,7 +471,7 @@ function handleDocumentClick(e) {
     case 'switch-tab': {
       SFX.tap();
       const nextTab = VALID_GAME_TABS.has(actionEl.dataset.tab) ? actionEl.dataset.tab : 'play';
-      const profile = getActiveProfile(familyState);
+      const profile = getActiveProfile(familyState, superSpecialEnabled);
       const activeGame = getGameById(currentGameId);
       if (nextTab !== 'parents') {
         parentsController.lock();
@@ -345,7 +493,7 @@ function handleDocumentClick(e) {
       return;
     }
     case 'start-round': {
-      const profile = getActiveProfile(familyState);
+      const profile = getActiveProfile(familyState, superSpecialEnabled);
       const activeGame = getGameById(currentGameId);
       if (!isGameAvailableForProfile(activeGame, profile)) {
         parentsController.lock();
@@ -394,10 +542,13 @@ document.addEventListener('change', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (superMeowController && superMeowController.isActive()) {
+    if (superMeowController.handleKeyDown(e)) return;
+  }
   if (parentsController.handleKeyDown(e, renderCurrentView)) return;
   if (e.target && e.target.id === 'card-mode-mix' && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
-    const profile = getActiveProfile(familyState);
+    const profile = getActiveProfile(familyState, superSpecialEnabled);
     const activeGame = getGameById(currentGameId);
     if (!isGameAvailableForProfile(activeGame, profile)) {
       parentsController.lock();
@@ -408,6 +559,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   arenaController.handleKeyDown(e);
+});
+
+window.addEventListener('resize', () => {
+  if (superMeowController && superMeowController.isActive()) {
+    superMeowController.handleResize();
+  }
 });
 
 window.addEventListener('hashchange', renderRoute);

@@ -287,6 +287,51 @@
   border-bottom-color: #094857;
 }
 
+.arcade-game-card[data-card-theme="super-meow"] {
+  border-color: #F472B6;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF5FA 100%);
+}
+
+.arcade-game-card[data-card-theme="super-meow"] .arcade-play-cta {
+  background: linear-gradient(135deg, #DB2777, #9333EA);
+  border-bottom-color: #7E22CE;
+}
+
+.profile-pill.secret-profile-pill {
+  background: linear-gradient(135deg, #FDF2F8, #F3E8FF);
+  color: #7E22CE;
+}
+
+.profile-pill.secret-profile-pill.active {
+  background: linear-gradient(135deg, #DB2777, #7C3AED);
+  color: #FFFFFF;
+  box-shadow: 0 3px 12px rgba(147, 51, 234, 0.35);
+}
+
+.super-special-pill,
+.super-special-badge {
+  background: #FCE7F3;
+  color: #9D174D;
+  border-color: #F9A8D4;
+}
+
+.secret-device-toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: #1E1B4B;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.92rem;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+  border: 2px solid #F472B6;
+  pointer-events: none;
+}
+
 .arcade-empty-card {
   background: var(--bg-card);
   border: 2px dashed var(--border-strong);

@@ -7,9 +7,18 @@ import {
 
 export const FAMILY_STORAGE_KEY = 'math_arcade_save_v1';
 export const DEVICE_SETTINGS_KEY = 'math_arcade_device_v1';
+export const SUPER_SPECIAL_DEVICE_KEY = 'math_arcade_super_special_device_v1';
 export const LEGACY_WINGS_KEY = 'wings_of_math_save_v1';
 export const PARENT_PIN = '885174';
 export const PROFILE_AVATAR_OPTIONS = ['🐉', '🐶', '🦄', '🦉', '🦊', '🦁', '🐼', '🚀', '🌟'];
+
+export const SUPER_SPECIAL_PROFILE = {
+  id: 'super_special',
+  name: 'Super Special',
+  avatar: '✨',
+  preferredGrade: 'super_special',
+  isSecret: true
+};
 
 export function createDefaultProfiles() {
   return [
@@ -366,7 +375,63 @@ export function setGamePackEnabled(deviceSettings, gameId, enabled, gamesList) {
   };
 }
 
-export function getActiveProfile(familyState) {
+export function isSuperSpecialDeviceEnabled(storage = getBrowserStorage()) {
+  if (!storage) return false;
+  try {
+    return storage.getItem(SUPER_SPECIAL_DEVICE_KEY) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+export function setSuperSpecialDeviceEnabled(enabled, storage = getBrowserStorage()) {
+  if (!storage) return Boolean(enabled);
+  try {
+    if (enabled) {
+      storage.setItem(SUPER_SPECIAL_DEVICE_KEY, '1');
+    } else if (typeof storage.removeItem === 'function') {
+      storage.removeItem(SUPER_SPECIAL_DEVICE_KEY);
+    } else {
+      storage.setItem(SUPER_SPECIAL_DEVICE_KEY, '0');
+    }
+  } catch (_) {}
+  return Boolean(enabled);
+}
+
+export function createSecretTapTracker({ requiredTaps = 7, windowMs = 4000 } = {}) {
+  let taps = [];
+  return {
+    tap(now = Date.now()) {
+      taps = taps.filter(ts => (now - ts) <= windowMs);
+      taps.push(now);
+      if (taps.length >= requiredTaps) {
+        taps = [];
+        return true;
+      }
+      return false;
+    },
+    getCount(now = Date.now()) {
+      taps = taps.filter(ts => (now - ts) <= windowMs);
+      return taps.length;
+    },
+    reset() {
+      taps = [];
+    }
+  };
+}
+
+export function getVisibleProfiles(familyState, superSpecialEnabled = false) {
+  const base = (familyState && Array.isArray(familyState.profiles)) ? familyState.profiles.slice() : createDefaultProfiles();
+  if (superSpecialEnabled) {
+    base.push(SUPER_SPECIAL_PROFILE);
+  }
+  return base;
+}
+
+export function getActiveProfile(familyState, superSpecialEnabled = false) {
+  if (superSpecialEnabled && familyState && familyState.activeProfileId === SUPER_SPECIAL_PROFILE.id) {
+    return SUPER_SPECIAL_PROFILE;
+  }
   return familyState.profiles.find(p => p.id === familyState.activeProfileId) || familyState.profiles[0];
 }
 
