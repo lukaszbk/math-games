@@ -332,6 +332,24 @@
   pointer-events: none;
 }
 
+.arcade-game-card[data-card-theme="bakery"] {
+  border-color: #F59E0B;
+}
+
+.arcade-game-card[data-card-theme="bakery"]:hover {
+  border-color: #D97706;
+}
+
+.arcade-game-card[data-card-theme="bakery"] .arcade-buddy-thumb {
+  border-color: #EA580C;
+  background: #FFFBEB;
+}
+
+.arcade-game-card[data-card-theme="bakery"] .arcade-play-cta {
+  background: linear-gradient(135deg, #B45309 0%, #D97706 60%, #EA580C 100%);
+  border-bottom-color: #92400E;
+}
+
 .arcade-empty-card {
   background: var(--bg-card);
   border: 2px dashed var(--border-strong);

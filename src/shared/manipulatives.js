@@ -1,4 +1,5 @@
 import { escapeHtml } from './dom.js';
+import { gcd } from './math.js';
 
 export function renderSieveDrawerHTML(sieveCrossed) {
   let cells = '<div class="sieve-grid">';
@@ -471,6 +472,140 @@ export function renderHundredsChartDrawerHTML({ maxNum = 100, spotlightNum = nul
     <div class="hundreds-chart-drawer">
       <div class="hc-grid">${cellsHTML}</div>
       <div class="hc-caption">${captionHTML}</div>
+    </div>
+  `;
+}
+
+/**
+ * Interactive Pack & Slice Lab drawer for division & leftovers word problems.
+ * Lets learners pack full groups one at a time (separating Groups vs. Total Packed
+ * vs. Leftovers) and optionally slice leftover items into equal fractional parts.
+ */
+export function renderPackLabDrawerHTML(packLab, packedGroups = 0, sliced = false) {
+  if (!packLab || typeof packLab !== 'object') return '';
+  const total = Math.max(1, Number(packLab.total) || 1);
+  const groupSize = Math.max(1, Number(packLab.groupSize) || 1);
+  const itemLabel = escapeHtml(packLab.itemLabel || 'items');
+  const groupLabel = escapeHtml(packLab.groupLabel || 'groups');
+  const itemEmoji = escapeHtml(packLab.itemEmoji || '●');
+  const canSlice = packLab.canSlice !== false;
+
+  const maxFull = Math.floor(total / groupSize);
+  const groups = Math.max(0, Math.min(maxFull, Math.floor(Number(packedGroups) || 0)));
+  const packed = groups * groupSize;
+  const unpacked = total - packed;
+  const allPacked = groups === maxFull;
+  const remainder = total % groupSize;
+
+  let boxesHTML = '';
+  for (let g = 1; g <= groups; g++) {
+    let dots = '';
+    for (let i = 0; i < groupSize; i++) {
+      dots += '<span class="pack-lab-dot packed"></span>';
+    }
+    boxesHTML += `
+      <div class="pack-lab-box" aria-label="Group ${g} of ${groupSize}">
+        <div class="pack-lab-box-head">#${g} <span>(${g * groupSize})</span></div>
+        <div class="pack-lab-dots">${dots}</div>
+      </div>
+    `;
+  }
+
+  let unpackedVisualHTML = '';
+  if (unpacked === 0) {
+    unpackedVisualHTML = '<span class="pack-lab-empty-note">0 unpacked — none left over!</span>';
+  } else if (unpacked <= 24) {
+    let uDots = '';
+    for (let i = 0; i < unpacked; i++) {
+      uDots += `<span class="pack-lab-dot ${allPacked ? 'leftover' : 'unpacked'}"></span>`;
+    }
+    unpackedVisualHTML = `<div class="pack-lab-dots leftover-dots">${uDots}</div>`;
+  } else {
+    let previewDots = '';
+    for (let i = 0; i < 12; i++) {
+      previewDots += '<span class="pack-lab-dot unpacked"></span>';
+    }
+    unpackedVisualHTML = `
+      <div class="pack-lab-dots leftover-dots">${previewDots}<span class="pack-lab-more-badge">+${unpacked - 12} more</span></div>
+    `;
+  }
+
+  let sliceHTML = '';
+  if (sliced && allPacked && remainder > 0 && canSlice) {
+    const g = gcd(remainder, groupSize);
+    const simpNum = remainder / g;
+    const simpDen = groupSize / g;
+    const barW = 72;
+    const barH = 28;
+    const gap = 10;
+    const svgW = Math.max(180, remainder * (barW + gap) + 16);
+    let barsSVG = '';
+    for (let i = 0; i < remainder; i++) {
+      const x = 8 + i * (barW + gap);
+      const segW = barW / simpDen;
+      barsSVG += `<rect x="${x}" y="8" width="${barW}" height="${barH}" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>`;
+      // Shade one slice on the first simpNum bars (or simpNum slices total)
+      for (let s = 0; s < simpDen; s++) {
+        const sx = x + s * segW;
+        const isShaded = (i === 0 && s < simpNum) || (simpNum > simpDen ? false : false);
+        if (isShaded) {
+          barsSVG += `<rect x="${sx.toFixed(1)}" y="8" width="${segW.toFixed(1)}" height="${barH}" rx="3" fill="#0D9488" opacity="0.72"/>`;
+        }
+        if (s > 0) {
+          barsSVG += `<line x1="${sx.toFixed(1)}" y1="8" x2="${sx.toFixed(1)}" y2="${8 + barH}" stroke="#92400E" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+        }
+      }
+      barsSVG += `<rect x="${x}" y="8" width="${barW}" height="${barH}" rx="6" fill="none" stroke="#B45309" stroke-width="2"/>`;
+    }
+    const simplifiedNote = g > 1
+      ? ` = <strong>${simpNum}/${simpDen}</strong> each!`
+      : ' each!';
+    sliceHTML = `
+      <div class="pack-lab-slice-box">
+        <div class="pack-lab-slice-title">✂️ Slicing ${remainder} leftover ${itemLabel} among ${groupSize}:</div>
+        <svg class="pack-lab-slice-svg" viewBox="0 0 ${svgW} 44" role="img" aria-label="Sliced leftovers showing ${simpNum}/${simpDen}">
+          ${barsSVG}
+        </svg>
+        <div class="pack-lab-slice-caption">
+          Each leftover cut into <strong>${simpDen}</strong> equal parts → <strong>${remainder}/${groupSize}</strong>${simplifiedNote}
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="pack-lab-drawer" role="region" aria-label="Pack and Slice Visualizer">
+      <div class="pack-lab-stats">
+        <span class="pack-lab-pill total">${itemEmoji} Total: <strong>${total}</strong></span>
+        <span class="pack-lab-pill groups">📦 Full ${groupLabel}: <strong>${groups}</strong></span>
+        <span class="pack-lab-pill packed">✓ Packed: <strong>${groups} × ${groupSize} = ${packed}</strong></span>
+        <span class="pack-lab-pill ${allPacked ? 'leftover' : 'unpacked'}">${allPacked ? '🌟 Left Over' : '⏳ Unpacked'}: <strong>${unpacked}</strong></span>
+      </div>
+
+      ${groups > 0
+        ? `<div class="pack-lab-groups">${boxesHTML}</div>`
+        : `<div class="pack-lab-start-hint">Tap <strong>+ Pack 1 Group</strong> to fill containers of <strong>${groupSize}</strong> one by one!</div>`}
+
+      <div class="pack-lab-leftover-tray ${allPacked ? 'is-final' : ''}">
+        <div class="pack-lab-tray-title">
+          ${allPacked
+            ? `🌟 Leftover Tray: <strong>${total} − ${packed} = ${unpacked}</strong> ${itemLabel} left (smaller than ${groupSize}!)`
+            : `Unpacked Pile: <strong>${unpacked}</strong> ${itemLabel} remaining (each group holds ${groupSize})`}
+        </div>
+        ${unpackedVisualHTML}
+      </div>
+
+      ${sliceHTML}
+
+      <div class="pack-lab-toolbar">
+        <button type="button" class="pack-lab-btn primary" data-action="pack-lab-add" ${groups >= maxFull ? 'disabled' : ''}>+ Pack 1 Group of ${groupSize}</button>
+        <button type="button" class="pack-lab-btn" data-action="pack-lab-sub" ${groups <= 0 ? 'disabled' : ''}>− Unpack 1</button>
+        <button type="button" class="pack-lab-btn accent" data-action="pack-lab-fill" ${groups >= maxFull ? 'disabled' : ''}>⚡ Pack All Full</button>
+        <button type="button" class="pack-lab-btn" data-action="pack-lab-reset" ${groups === 0 && !sliced ? 'disabled' : ''}>Reset</button>
+        ${allPacked && remainder > 0 && canSlice
+          ? `<button type="button" class="pack-lab-btn slice ${sliced ? 'active' : ''}" data-action="pack-lab-slice">${sliced ? '✂️ Hide Slices' : '✂️ Slice Leftovers into Fractions'}</button>`
+          : ''}
+      </div>
     </div>
   `;
 }

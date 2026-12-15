@@ -123,3 +123,19 @@
   --jade-100: #D7F3F7;
   --jade-50: #EDFAFC;
 }
+
+/* Warm Bakery & Field-Trip Amber Theme (Leftovers Anyone!) */
+[data-theme="bakery"] {
+  --bg-parchment: #FFFBF4;
+  --bg-parchment-deep: #FBEED9;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #FDF5E6;
+  --border-warm: #EED5B0;
+  --border-strong: #D9B37C;
+
+  --jade-700: #B45309;
+  --jade-600: #D97706;
+  --jade-500: #F59E0B;
+  --jade-100: #FEF3C7;
+  --jade-50: #FFFBEB;
+}

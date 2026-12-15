@@ -3,6 +3,7 @@ import { MULTIPLICATION_FACTS_GAME } from './multiplication-facts/index.js';
 import { MONEY_MATCH_GAME } from './money-match/index.js';
 import { SUPERKITTIES_SHAPES_GAME } from './superkitties-shapes/index.js';
 import { MEOW_TRAINING_GAME } from './meow-training/index.js';
+import { LEFTOVERS_ANYONE_GAME } from './leftovers-anyone/index.js';
 import { ADDITION_SUBTRACTION_GAME } from './addition-subtraction/index.js';
 import { HUNDREDS_CHART_GAME } from './hundreds-chart/index.js';
 import { SUPER_MEOW_TRAINING_GAME } from './super-meow-training/index.js';
@@ -13,6 +14,7 @@ export const GAMES = [
   MONEY_MATCH_GAME,
   SUPERKITTIES_SHAPES_GAME,
   MEOW_TRAINING_GAME,
+  LEFTOVERS_ANYONE_GAME,
   ADDITION_SUBTRACTION_GAME,
   HUNDREDS_CHART_GAME
 ];

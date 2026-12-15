@@ -21,7 +21,12 @@ import {
   recordMistakeInSave,
   recordSkillAttemptInSave
 } from '../round-engine.js';
-import { renderHundredsChartDrawerHTML, renderSieveDrawerHTML, renderTenFrameDrawerHTML } from '../manipulatives.js';
+import {
+  renderHundredsChartDrawerHTML,
+  renderPackLabDrawerHTML,
+  renderSieveDrawerHTML,
+  renderTenFrameDrawerHTML
+} from '../manipulatives.js';
 
 export function createArenaController({
   arenaEl,
@@ -334,6 +339,9 @@ export function createArenaController({
     roundState.chartSpotlight = null;
     roundState.tenFrameOpen = false;
     roundState.tenFrameCells = new Array(20).fill(0);
+    roundState.packLabOpen = false;
+    roundState.packLabGroups = 0;
+    roundState.packLabSliced = false;
 
     stopSpeaking();
     renderProgressGems();
@@ -360,6 +368,9 @@ export function createArenaController({
     if (q.enableTenFrame) {
       helperButtons.push('<button type="button" class="helper-toggle-btn" data-action="toggle-tenframe-drawer">🧮 Toggle 20-Frame Counters</button>');
     }
+    if (q.enablePackLab && q.packLab) {
+      helperButtons.push('<button type="button" class="helper-toggle-btn pack-lab-toggle-btn" data-action="toggle-pack-lab">📦 Pack &amp; Slice Lab</button>');
+    }
 
     const readBtnHTML = gameDef.enableReadAloud
       ? '<button type="button" class="read-aloud-btn" data-action="read-prompt">🔊 Read</button>'
@@ -383,6 +394,7 @@ export function createArenaController({
         <div id="sieve-container" class="hidden"></div>
         <div id="hundreds-chart-container" class="hidden"></div>
         <div id="tenframe-container" class="hidden"></div>
+        <div id="packlab-container" class="hidden"></div>
       `;
     }
 
@@ -473,7 +485,7 @@ export function createArenaController({
     }
   }
 
-  function handleWrongAttempt(retryInstructionHTML) {
+  function handleWrongAttempt(retryInstructionHTML, userAttempt = null) {
     stopFluencyTimer();
     const { gameDef, gameSave } = getContext();
     const q = roundState.questions[roundState.index];
@@ -485,10 +497,15 @@ export function createArenaController({
     roundState.missedCurrent = true;
     SFX.oops();
 
+    const customTip = (q && typeof q.diagnoseWrongAttempt === 'function' && userAttempt)
+      ? q.diagnoseWrongAttempt(userAttempt)
+      : '';
+
     const box = document.getElementById('learning-feedback');
     if (box) {
       box.innerHTML = `
         <h4>💡 Let’s Look Together!</h4>
+        ${customTip ? `<div class="diagnostic-nudge">${customTip}</div>` : ''}
         <p>${q.explanationHTML}</p>
         <div class="retry-prompt">👉 ${retryInstructionHTML}</div>
       `;
@@ -1098,7 +1115,7 @@ export function createArenaController({
             }
           }, 340);
         }
-        handleWrongAttempt(`Enter <strong>${q.answer}</strong> on the keypad to lock it into memory!`);
+        handleWrongAttempt(`Enter <strong>${q.answer}</strong> on the keypad to lock it into memory!`, { type: 'numpad', value: val });
       }
       return;
     }
@@ -1130,7 +1147,7 @@ export function createArenaController({
         setTimeout(() => {
           if (roundState && !roundState.lockedTransition) syncDualDisplay();
         }, 360);
-        handleWrongAttempt(`Now enter Quotient <strong>${q.answer.q}</strong> and Remainder <strong>${q.answer.r}</strong> to continue!`);
+        handleWrongAttempt(`Now enter Quotient <strong>${q.answer.q}</strong> and Remainder <strong>${q.answer.r}</strong> to continue!`, { type: 'quot_rem', q: uq, r: ur });
       }
       return;
     }
@@ -1162,7 +1179,7 @@ export function createArenaController({
         setTimeout(() => {
           if (roundState && !roundState.lockedTransition) syncDualDisplay();
         }, 360);
-        handleWrongAttempt(`Now enter <strong>${q.answer.a}</strong> in the first box and <strong>${q.answer.b}</strong> in the second box to lock it into memory!`);
+        handleWrongAttempt(`Now enter <strong>${q.answer.a}</strong> in the first box and <strong>${q.answer.b}</strong> in the second box to lock it into memory!`, { type: 'step_pair', a: ua, b: ub });
       }
       return;
     }
@@ -1196,6 +1213,7 @@ export function createArenaController({
         return;
       }
 
+      const submittedValues = Object.fromEntries(slots.map(s => [s.id, Number(roundState.slotBufs[s.id])]));
       slots.forEach(s => {
         if (!roundState.lockedSlots.has(s.id) && Number(roundState.slotBufs[s.id]) === q.answer[s.id]) {
           roundState.lockedSlots.add(s.id);
@@ -1233,7 +1251,7 @@ export function createArenaController({
       const retryHTML = roundState.lockedSlots.size > 0
         ? `Nice job locking in ${roundState.lockedSlots.size} ${roundState.lockedSlots.size === 1 ? 'box' : 'boxes'}! Now enter ${fixList} to lock it into memory!`
         : `Enter ${fixList} to lock it into memory!`;
-      handleWrongAttempt(retryHTML);
+      handleWrongAttempt(retryHTML, { type: 'multi_slot', values: submittedValues });
     }
   }
 
@@ -1373,7 +1391,7 @@ export function createArenaController({
         } else {
           btn?.classList.add('wrong');
           stageCards.forEach(el => el.classList.add('wrong'));
-          handleWrongAttempt(`Tap <strong>${escapeHtml(formatCorrectAnswer(q))}</strong> to lock it into memory and continue!`);
+          handleWrongAttempt(`Tap <strong>${escapeHtml(formatCorrectAnswer(q))}</strong> to lock it into memory and continue!`, { type: 'choice', id: chosen.id, label: chosen.label });
         }
         return true;
       }
@@ -1516,6 +1534,83 @@ export function createArenaController({
         roundState.tenFrameCells = new Array(20).fill(0);
         const container = document.getElementById('tenframe-container');
         if (container) container.innerHTML = renderTenFrameDrawerHTML(roundState.tenFrameCells);
+        return true;
+      }
+      case 'toggle-pack-lab': {
+        if (!roundState) return true;
+        SFX.tap();
+        roundState.packLabOpen = !roundState.packLabOpen;
+        const container = document.getElementById('packlab-container');
+        const q = roundState.questions[roundState.index];
+        if (container && q && q.packLab) {
+          container.classList.toggle('hidden', !roundState.packLabOpen);
+          if (roundState.packLabOpen) {
+            container.innerHTML = renderPackLabDrawerHTML(q.packLab, roundState.packLabGroups, roundState.packLabSliced);
+          }
+        }
+        return true;
+      }
+      case 'pack-lab-add': {
+        if (!roundState) return true;
+        const q = roundState.questions[roundState.index];
+        if (!q || !q.packLab) return true;
+        SFX.tap();
+        const maxFull = Math.floor(q.packLab.total / q.packLab.groupSize);
+        roundState.packLabGroups = Math.min(maxFull, roundState.packLabGroups + 1);
+        const container = document.getElementById('packlab-container');
+        if (container && roundState.packLabOpen) {
+          container.innerHTML = renderPackLabDrawerHTML(q.packLab, roundState.packLabGroups, roundState.packLabSliced);
+        }
+        return true;
+      }
+      case 'pack-lab-sub': {
+        if (!roundState) return true;
+        const q = roundState.questions[roundState.index];
+        if (!q || !q.packLab) return true;
+        SFX.tap();
+        roundState.packLabGroups = Math.max(0, roundState.packLabGroups - 1);
+        roundState.packLabSliced = false;
+        const container = document.getElementById('packlab-container');
+        if (container && roundState.packLabOpen) {
+          container.innerHTML = renderPackLabDrawerHTML(q.packLab, roundState.packLabGroups, roundState.packLabSliced);
+        }
+        return true;
+      }
+      case 'pack-lab-fill': {
+        if (!roundState) return true;
+        const q = roundState.questions[roundState.index];
+        if (!q || !q.packLab) return true;
+        SFX.tap();
+        roundState.packLabGroups = Math.floor(q.packLab.total / q.packLab.groupSize);
+        const container = document.getElementById('packlab-container');
+        if (container && roundState.packLabOpen) {
+          container.innerHTML = renderPackLabDrawerHTML(q.packLab, roundState.packLabGroups, roundState.packLabSliced);
+        }
+        return true;
+      }
+      case 'pack-lab-reset': {
+        if (!roundState) return true;
+        const q = roundState.questions[roundState.index];
+        if (!q || !q.packLab) return true;
+        SFX.tap();
+        roundState.packLabGroups = 0;
+        roundState.packLabSliced = false;
+        const container = document.getElementById('packlab-container');
+        if (container && roundState.packLabOpen) {
+          container.innerHTML = renderPackLabDrawerHTML(q.packLab, roundState.packLabGroups, roundState.packLabSliced);
+        }
+        return true;
+      }
+      case 'pack-lab-slice': {
+        if (!roundState) return true;
+        const q = roundState.questions[roundState.index];
+        if (!q || !q.packLab) return true;
+        SFX.tap();
+        roundState.packLabSliced = !roundState.packLabSliced;
+        const container = document.getElementById('packlab-container');
+        if (container && roundState.packLabOpen) {
+          container.innerHTML = renderPackLabDrawerHTML(q.packLab, roundState.packLabGroups, roundState.packLabSliced);
+        }
         return true;
       }
       case 'read-prompt': {

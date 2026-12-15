@@ -67,7 +67,10 @@ export function createRoundState(modeId, questions) {
     chartOpen: false,
     chartSpotlight: null,
     tenFrameOpen: false,
-    tenFrameCells: new Array(20).fill(0)
+    tenFrameCells: new Array(20).fill(0),
+    packLabOpen: false,
+    packLabGroups: 0,
+    packLabSliced: false
   };
 }
 
