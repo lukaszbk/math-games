@@ -2,7 +2,7 @@ import { shuffle } from '../../../shared/math.js';
 import { ALL_MODES_META, MIX_META } from '../modes.js';
 
 const MODE_SHORT_TITLES = Object.fromEntries(
-  ALL_MODES_META.map(m => [m.id, m.id === 'mix' ? '5-Min Challenge (1–12)' : m.shortTitle])
+  ALL_MODES_META.map(m => [m.id, m.id === 'mix' ? '100-Fact Gauntlet (1–12)' : m.shortTitle])
 );
 
 function pairMatchesFilter(modeId, a, b) {
@@ -162,7 +162,7 @@ export function createSprintQuestionDeck(modeId = 'mix') {
       a,
       b,
       answer: ans,
-      prompt: 'Solve as many facts as you can!',
+      prompt: 'Correct answers advance automatically!',
       stageHTML: `<div class="equation-hero"><span class="eq-num">${a}</span> <span class="eq-op">×</span> <span class="eq-num">${b}</span> <span class="eq-op">=</span> <span id="slot-main" class="answer-slot active">?</span></div>`,
       promptText: `${a} × ${b} = ?`,
       correctText: String(ans),

@@ -1,15 +1,19 @@
 export const GUIDE_TITLE = '📜 1–12 Multiplication Speed Scroll';
-export const GUIDE_SUBTITLE = 'Mental shortcuts to reach 100 multiplication facts in 5 minutes (1 fact every 3 seconds)!';
+export const GUIDE_SUBTITLE = 'Mental shortcuts to finish 100 multiplication facts in under 4 minutes (25 facts/min — 1 fact every 2.4 seconds)!';
 
 export const GUIDE_HTML = `
   <div class="guide-grid">
     <article class="guide-card">
-      <h3>⚡ The 5-Minute 100-Fact Challenge</h3>
-      <p style="margin:0; font-size:0.9rem; color:var(--ink-700);">Answering <strong>100 facts in 5 minutes</strong> means averaging <strong>20 facts per minute</strong> — about <strong>1 fact every 3 seconds</strong>!</p>
+      <h3>⚡ The Under-4-Minute 100-Fact Gauntlet</h3>
+      <p style="margin:0; font-size:0.9rem; color:var(--ink-700);">Finishing <strong>100 facts in under 4 minutes</strong> means averaging <strong>25 facts per minute</strong> — about <strong>1 fact every 2.4 seconds</strong>! The Gauntlet finishes the instant you lock in your 100th first-try fact (with a 5:00 cap).</p>
       <div class="guide-example-box">
-        • 🎯 <strong>Target Pace Marker</strong>: Glides steadily across the bar at 20 facts/min.<br/>
-        • 👻 <strong>Personal Best Ghost</strong>: Races at your fastest past pace so you can beat your own record.<br/>
-        • 👑 <strong>Grand Prize</strong>: Solve <strong>100+ first-try facts</strong> in 5:00 to awaken <strong>Colossal King Darkstalker</strong>!
+        • 🎯 <strong>Target Pace Marker</strong>: Glides steadily across the bar at the 100-in-4:00 (25/min) pace.<br/>
+        • 👻 <strong>Personal Best Ghost</strong>: Races at your fastest past pace so you can shave off 5 more seconds!<br/>
+        • ⚔️ <strong>Sanctuary Speed Ladder</strong>:<br/>
+          &nbsp;&nbsp;– <strong>≤ 5:00</strong> → Awaken <strong>Colossal King Darkstalker</strong> 🐉<br/>
+          &nbsp;&nbsp;– <strong>4:55 → 4:05</strong> → Unlock Diablo II Critters, Deckard Cain &amp; all 7 Heroes every 5 seconds!<br/>
+          &nbsp;&nbsp;– <strong>≤ 4:00 Goal</strong> → Summon <strong>Archangel Tyrael</strong> ✨<br/>
+          &nbsp;&nbsp;– <strong>3:55 → 3:30</strong> → Unlock Duriel, Arreat Ancients, Mephisto, Baal, <strong>The Cow King (3:35)</strong> &amp; <strong>Diablo (3:30)</strong>! 🔥
       </div>
     </article>
 

@@ -6,11 +6,14 @@ import {
   applySprintCompletion,
   computeSprintPaceTelemetry,
   formatDurationClock,
+  formatSprintTimeMs,
   getActiveBuddy,
   getModeCompanions,
   getModeMeta,
   getNextCompanionSpotlight,
   getNextSequentialPrize,
+  getNextSprintMilestone,
+  getSprintMilestones,
   getUnlockedCompanions,
   isCompanionUnlocked,
   resolveStudyBuddyId
@@ -43,6 +46,8 @@ export function createArenaController({
   let fluencyTimer = null;
   let sprintTimer = null;
   let pendingUnlocks = [];
+  let unlockBatchTotal = 0;
+  let unlockBatchIndex = 0;
   let lastFinishedMode = 'mix';
   let detailCompanionId = null;
 
@@ -84,6 +89,8 @@ export function createArenaController({
       correctSolved: roundState.correctSolved,
       elapsedMs,
       durationSec: roundState.durationSec,
+      goalDurationSec: roundState.goalDurationSec,
+      countUp: roundState.countUpClock,
       targetFacts: roundState.targetFacts,
       bestPacePerMin: roundState.prevBestPacePerMin,
       bestScore: roundState.prevBestScore
@@ -91,9 +98,17 @@ export function createArenaController({
 
     const clockEl = document.getElementById('sprint-clock-pill');
     if (clockEl) {
-      clockEl.textContent = `⏱️ ${tel.formattedClock}`;
-      clockEl.classList.toggle('low-time', tel.remainingMs <= 30000 && tel.remainingMs > 10000);
-      clockEl.classList.toggle('critical-time', tel.remainingMs <= 10000);
+      if (roundState.countUpClock) {
+        clockEl.textContent = tel.elapsedSec > roundState.goalDurationSec
+          ? `⏱️ ${tel.formattedClock} (cap ${formatDurationClock(roundState.durationSec)})`
+          : `⏱️ ${tel.formattedClock} / ${formatDurationClock(roundState.goalDurationSec)}`;
+        clockEl.classList.toggle('low-time', tel.elapsedSec >= roundState.goalDurationSec && tel.remainingMs > 10000);
+        clockEl.classList.toggle('critical-time', tel.remainingMs <= 10000);
+      } else {
+        clockEl.textContent = `⏱️ ${tel.formattedClock}`;
+        clockEl.classList.toggle('low-time', tel.remainingMs <= 30000 && tel.remainingMs > 10000);
+        clockEl.classList.toggle('critical-time', tel.remainingMs <= 10000);
+      }
     }
 
     const scoreEl = document.getElementById('sprint-score-pill');
@@ -527,22 +542,31 @@ export function createArenaController({
     const q = roundState.questions[roundState.index];
 
     if (roundState.isTimedSprint) {
+      let reachedStopGoal = false;
       if (firstTry) {
         roundState.correctSolved++;
         roundState.attempted++;
         if (
-          roundState.correctSolved === roundState.targetFacts &&
+          roundState.correctSolved >= roundState.targetFacts &&
           roundState.modeId === (gameDef.grandPrizeModeId || 'mix') &&
           !roundState.hundredthFactMs
         ) {
           roundState.hundredthFactMs = Date.now() - roundState.startMs;
           launchConfetti(confettiLayerEl, 28);
+          if (roundState.stopAtTargetFacts) {
+            reachedStopGoal = true;
+          }
         }
       }
       roundState.withinFluency = firstTry;
       recordSkillAttemptInSave(gameSave, roundState, q, firstTry);
       onSave();
       SFX.correct(firstTry);
+
+      if (reachedStopGoal) {
+        finishSprintRound();
+        return;
+      }
 
       roundState.questions[0] = roundState.deck.nextQuestion();
       roundState.index = 0;
@@ -595,7 +619,9 @@ export function createArenaController({
     const companion = pendingUnlocks[0];
     const modeMeta = getModeMeta(gameDef, companion.modeId);
     const isColossal = Boolean(companion.isColossal);
+    const isMilestone = Boolean(companion.milestoneSec) && !isColossal;
     const isWand = gameDef.unlockPodType === 'wand';
+    const batchSuffix = unlockBatchTotal > 1 ? ` (${unlockBatchIndex + 1} of ${unlockBatchTotal})` : '';
     SFX.roundFanfare();
 
     const unlockCard = modalUnlockEl.querySelector('.modal-card');
@@ -604,7 +630,13 @@ export function createArenaController({
     const milestoneEl = document.getElementById('unlock-milestone-kicker');
     if (milestoneEl) {
       if (isColossal) {
-        milestoneEl.textContent = '👑 100 FACTS IN 5 MINUTES CONQUERED! 👑';
+        milestoneEl.textContent = `👑 100 FACTS IN 5:00 CONQUERED! 👑${batchSuffix}`;
+      } else if (isMilestone && companion.isMythicChampion) {
+        milestoneEl.textContent = `🔥 3:30 MYTHIC SPEEDRUN CONQUERED! 🔥${batchSuffix}`;
+      } else if (isMilestone && companion.isGoalChampion) {
+        milestoneEl.textContent = `✨ 4:00 GOAL CONQUERED! ✨${batchSuffix}`;
+      } else if (isMilestone) {
+        milestoneEl.textContent = `⚔️ ${companion.milestoneLabel} SPEED MILESTONE CONQUERED! ⚔️${batchSuffix}`;
       } else if (isWand && companion.isAutoMilestone) {
         milestoneEl.textContent = '🌟 Full Crew Trained — Bonus Cat Awakens! 🌟';
       } else if (isWand) {
@@ -617,6 +649,8 @@ export function createArenaController({
     if (tapPromptEl) {
       if (isColossal) {
         tapPromptEl.textContent = '👆 Tap the ancient animus scroll to awaken King Darkstalker!';
+      } else if (isMilestone) {
+        tapPromptEl.textContent = '👆 Tap the glowing Town Portal to summon your Diablo II reward!';
       } else if (isWand) {
         tapPromptEl.textContent = companion.isCat
           ? '👆 Tap the glowing magic wand to reveal your new cat!'
@@ -628,18 +662,26 @@ export function createArenaController({
 
     document.getElementById('egg-tribe-hint').textContent = isColossal
       ? `${companion.scaleLabel || companion.tribe} • ${companion.tribe}`
+      : (isMilestone
+        ? `⏱️ ≤ ${companion.milestoneLabel} Milestone • ${companion.tribe}`
+        : (isWand
+          ? `${companion.tribe} • ${companion.isAutoMilestone ? 'Auto-Unlocked!' : (companion.kind || modeMeta.title)}`
+          : `${companion.tribe} • ${modeMeta.icon} ${modeMeta.title}`));
+    document.getElementById('unlock-heading').textContent = isMilestone
+      ? (companion.isMythicChampion
+        ? '🔥 The Mythic Portal Blazes Open!'
+        : (companion.isGoalChampion ? '✨ Heaven’s Portal Opens!' : '🌀 A Sanctuary Town Portal Opens!'))
       : (isWand
-        ? `${companion.tribe} • ${companion.isAutoMilestone ? 'Auto-Unlocked!' : (companion.kind || modeMeta.title)}`
-        : `${companion.tribe} • ${modeMeta.icon} ${modeMeta.title}`);
-    document.getElementById('unlock-heading').textContent = isWand
-      ? (companion.isCat ? '🪄 A Mystery Cat Shadow Appears!' : (gameDef.unlockHeading || '🪄 Wave the Magic Training Wand!'))
-      : (gameDef.unlockHeading || `A ${gameDef.companionNoun} Egg Is Hatching!`);
+        ? (companion.isCat ? '🪄 A Mystery Cat Shadow Appears!' : (gameDef.unlockHeading || '🪄 Wave the Magic Training Wand!'))
+        : (gameDef.unlockHeading || `A ${gameDef.companionNoun} Egg Is Hatching!`));
 
     const podEl = document.getElementById('unlock-pod-emoji');
     if (podEl) {
       podEl.className = isWand ? 'magic-wand-pod' : 'dragon-egg-btn';
       if (isWand && typeof gameDef.renderUnlockPodHTML === 'function') {
         podEl.innerHTML = gameDef.renderUnlockPodHTML(companion);
+      } else if (isMilestone) {
+        podEl.textContent = companion.isMythicChampion ? '🔥' : (companion.isGoalChampion ? '✨' : '🌀');
       } else {
         podEl.textContent = gameDef.unlockPodEmoji || '✨';
       }
@@ -647,13 +689,17 @@ export function createArenaController({
 
     document.getElementById('unlock-reveal-kicker').textContent = isColossal
       ? '👑 Colossal Grand Champion Awakened! 👑'
-      : (isWand
-        ? (companion.isCat ? '✨ New Hero Cat Joined! ✨' : `✨ New ${companion.kind || 'Prize'} Unlocked! ✨`)
-        : `✨ New ${gameDef.companionNoun} Unlocked! ✨`);
+      : (isMilestone
+        ? `⚔️ ${companion.milestoneLabel} Sanctuary Reward Unlocked! ⚔️`
+        : (isWand
+          ? (companion.isCat ? '✨ New Hero Cat Joined! ✨' : `✨ New ${companion.kind || 'Prize'} Unlocked! ✨`)
+          : `✨ New ${gameDef.companionNoun} Unlocked! ✨`));
     document.getElementById('unlock-dragon-name').textContent = companion.name;
     document.getElementById('unlock-dragon-tribe').textContent = isColossal
       ? `${companion.scaleLabel || companion.tribe} • ${companion.tribe}`
-      : (isWand ? `${companion.tribe}${companion.kind ? ` • ${companion.kind}` : ''}` : `${companion.tribe} • ${modeMeta.title}`);
+      : (isMilestone
+        ? `⏱️ ≤ ${companion.milestoneLabel} • ${companion.tribe}`
+        : (isWand ? `${companion.tribe}${companion.kind ? ` • ${companion.kind}` : ''}` : `${companion.tribe} • ${modeMeta.title}`));
     document.getElementById('unlock-dragon-img').src = companion.image;
     document.getElementById('unlock-dragon-bio').textContent = companion.bio;
     document.getElementById('unlock-dragon-quote').textContent = `"${companion.quotes[0]}"`;
@@ -686,6 +732,10 @@ export function createArenaController({
         makeBuddyBtn.textContent = companion.isCat
           ? `🐱 Make ${companion.name} My Study Buddy!`
           : `🐱 Train with ${companion.ownerCatName || 'Crew'}!`;
+      } else if (isMilestone) {
+        makeBuddyBtn.textContent = `⚔️ Make ${companion.name} My Study Buddy!`;
+      } else if (isColossal) {
+        makeBuddyBtn.textContent = '🐉 Make My Study Buddy!';
       } else {
         makeBuddyBtn.textContent = `${gameDef.companionEmoji} Make My Study Buddy!`;
       }
@@ -707,10 +757,17 @@ export function createArenaController({
       correctSolved,
       attempted,
       durationSec,
+      goalDurationSec,
+      stopAtTargetFacts,
       targetFacts,
-      hundredthFactMs
+      hundredthFactMs,
+      startMs
     } = roundState;
     lastFinishedMode = modeId;
+
+    const elapsedMs = hundredthFactMs > 0 && stopAtTargetFacts
+      ? hundredthFactMs
+      : Math.min(durationSec * 1000, Math.max(1000, Date.now() - startMs));
 
     const completion = applySprintCompletion({
       gameSave,
@@ -719,9 +776,12 @@ export function createArenaController({
       correctSolved,
       attempted,
       durationSec,
+      elapsedMs,
       hundredthFactMs
     });
     pendingUnlocks = completion.pendingUnlocks;
+    unlockBatchTotal = pendingUnlocks.length;
+    unlockBatchIndex = 0;
     onSave();
 
     arenaEl.classList.add('hidden');
@@ -735,12 +795,23 @@ export function createArenaController({
     const kickerEl = document.getElementById('results-kicker');
     if (kickerEl) kickerEl.textContent = `${modeMeta.shortTitle} Complete!`;
 
+    const grandModeId = gameDef.grandPrizeModeId || 'mix';
+    const goalMs = (gameDef.goalDurationSec || goalDurationSec || durationSec) * 1000;
+    const mythicSec = 210;
+    const paceGoal = Math.round(targetFacts / ((goalDurationSec || durationSec) / 60));
+
     let headline = 'Great Fluency Practice!';
-    if (modeId === (gameDef.grandPrizeModeId || 'mix') && correctSolved >= targetFacts) {
-      headline = '100+ Facts Conquered!! 👑';
+    if (modeId === grandModeId && correctSolved >= targetFacts && completion.completionMs > 0 && completion.completionMs <= mythicSec * 1000) {
+      headline = 'MYTHIC 3:30 LEGEND!! 🔥';
+    } else if (modeId === grandModeId && correctSolved >= targetFacts && completion.completionMs > 0 && completion.completionMs <= goalMs) {
+      headline = 'UNDER 4 MINUTES CONQUERED!! ✨';
+    } else if (pendingUnlocks.length > 0) {
+      headline = 'New Sanctuary Milestone Unlocked!! ⚔️';
+    } else if (modeId === grandModeId && correctSolved >= targetFacts) {
+      headline = '100 Facts Completed!! 🏆';
     } else if (completion.isNewBestScore && correctSolved > 0) {
       headline = 'New Personal Best!! ⚡';
-    } else if (completion.pacePerMin >= 20) {
+    } else if (completion.pacePerMin >= paceGoal) {
       headline = 'Lightning Fluency Pace!';
     }
     document.getElementById('results-headline').textContent = headline;
@@ -755,14 +826,20 @@ export function createArenaController({
 
     const summaryRows = [
       { label: '✅ First-Try Facts Solved', val: `${correctSolved} / ${targetFacts} Goal` },
-      { label: '⚡ Fluency Speed Pace', val: `${completion.pacePerMin.toFixed(1)} facts/min (Goal: 20.0)` },
+      { label: '⚡ Fluency Speed Pace', val: `${completion.pacePerMin.toFixed(1)} facts/min (Goal: ${paceGoal.toFixed(1)})` },
       { label: '🎯 First-Try Accuracy', val: `${accPct}% (${correctSolved}/${attempted})` },
       { label: '👻 Personal Best Ghost', val: ghostCompareText }
     ];
-    if (hundredthFactMs > 0) {
+    if (completion.completionMs > 0) {
+      summaryRows.unshift({
+        label: '⏱️ 100-Fact Finish Time',
+        val: `${formatSprintTimeMs(completion.completionMs)} (Goal: ≤ ${formatDurationClock(goalDurationSec || durationSec)})`
+      });
+    }
+    if (pendingUnlocks.length > 0) {
       summaryRows.push({
-        label: '⏱️ 100th Fact Split Time',
-        val: formatDurationClock(hundredthFactMs / 1000)
+        label: '⚔️ Milestones Unlocked This Run',
+        val: `${pendingUnlocks.length} New ${pendingUnlocks.length === 1 ? 'Reward' : 'Rewards'}!`
       });
     }
 
@@ -775,25 +852,53 @@ export function createArenaController({
       </div>`
     ].join('');
 
-    const grandModeId = gameDef.grandPrizeModeId || 'mix';
     const grandGoal = gameDef.grandPrizeGoalFacts || 100;
-    const best5m = (gameSave.sprintStats && gameSave.sprintStats[grandModeId] && gameSave.sprintStats[grandModeId].bestScore) || 0;
-    const prizeUnlocked = gameDef.grandPrizeId && isCompanionUnlocked(gameSave, gameDef.grandPrizeId);
+    const grandStat = (gameSave.sprintStats && gameSave.sprintStats[grandModeId]) || { bestScore: 0, bestHundredMs: 0 };
+    const best5m = grandStat.bestScore || 0;
+    const bestHundredMs = grandStat.bestHundredMs || 0;
+    const milestones = getSprintMilestones(gameDef);
+    const nextMilestone = getNextSprintMilestone(gameSave, gameDef);
+    const unlockedCount = getUnlockedCompanions(gameSave, gameDef).length;
     const fillEl = document.getElementById('results-progress-fill');
     const capEl = document.getElementById('results-progress-caption');
     const suggestWrap = document.getElementById('results-suggest-wrap');
 
-    if (prizeUnlocked) {
-      fillEl.style.width = '100%';
-      capEl.textContent = `👑 Colossal King Darkstalker Awakened! Best 5-Min Run: ${best5m} facts!`;
-      suggestWrap.innerHTML = '';
+    if (milestones.length > 1) {
+      if (!nextMilestone) {
+        fillEl.style.width = '100%';
+        capEl.textContent = `🔥 All ${gameDef.companions.length} Rewards Unlocked down to 3:30!! Best 100-Fact Time: ${bestHundredMs > 0 ? formatSprintTimeMs(bestHundredMs) : '≤ 3:30'}!`;
+        suggestWrap.innerHTML = '';
+      } else if (best5m < grandGoal && nextMilestone.id === gameDef.grandPrizeId) {
+        fillEl.style.width = `${Math.min(100, (best5m / grandGoal) * 100).toFixed(1)}%`;
+        const needed = Math.max(0, grandGoal - best5m);
+        capEl.textContent = `Best Run: ${best5m} / ${grandGoal} facts — ${needed} more in 5:00 to awaken King Darkstalker & open the Diablo II Speed Ladder!`;
+        suggestWrap.innerHTML = modeId !== grandModeId
+          ? `<button type="button" id="btn-results-suggest-mode" class="suggest-mode-btn" data-action="play-suggested-mode" data-mode-id="${escapeHtml(grandModeId)}">⚡ Try the 100-Fact 4-Minute Gauntlet →</button>`
+          : '';
+      } else {
+        fillEl.style.width = `${Math.min(100, Math.round((unlockedCount / gameDef.companions.length) * 100))}%`;
+        const shaveText = bestHundredMs > nextMilestone.milestoneSec * 1000
+          ? ` (Best: ${formatSprintTimeMs(bestHundredMs)} — just ${((bestHundredMs - nextMilestone.milestoneSec * 1000) / 1000).toFixed(1)}s to go!)`
+          : '';
+        capEl.textContent = `Next Milestone: Finish 100 facts in ≤ ${nextMilestone.milestoneLabel} to unlock ${nextMilestone.name}!${shaveText}`;
+        suggestWrap.innerHTML = modeId !== grandModeId
+          ? `<button type="button" id="btn-results-suggest-mode" class="suggest-mode-btn" data-action="play-suggested-mode" data-mode-id="${escapeHtml(grandModeId)}">⚡ Try the 100-Fact 4-Minute Gauntlet →</button>`
+          : '';
+      }
     } else {
-      fillEl.style.width = `${Math.min(100, (best5m / grandGoal) * 100).toFixed(1)}%`;
-      const needed = Math.max(0, grandGoal - best5m);
-      capEl.textContent = `Best 5-Min Run: ${best5m} / ${grandGoal} facts — ${needed} more in 5:00 to awaken Colossal King Darkstalker!`;
-      suggestWrap.innerHTML = modeId !== grandModeId
-        ? `<button type="button" id="btn-results-suggest-mode" class="suggest-mode-btn" data-action="play-suggested-mode" data-mode-id="${escapeHtml(grandModeId)}">⚡ Try the 5-Minute 100-Fact Challenge →</button>`
-        : '';
+      const prizeUnlocked = gameDef.grandPrizeId && isCompanionUnlocked(gameSave, gameDef.grandPrizeId);
+      if (prizeUnlocked) {
+        fillEl.style.width = '100%';
+        capEl.textContent = `👑 Colossal King Darkstalker Awakened! Best 5-Min Run: ${best5m} facts!`;
+        suggestWrap.innerHTML = '';
+      } else {
+        fillEl.style.width = `${Math.min(100, (best5m / grandGoal) * 100).toFixed(1)}%`;
+        const needed = Math.max(0, grandGoal - best5m);
+        capEl.textContent = `Best 5-Min Run: ${best5m} / ${grandGoal} facts — ${needed} more in 5:00 to awaken Colossal King Darkstalker!`;
+        suggestWrap.innerHTML = modeId !== grandModeId
+          ? `<button type="button" id="btn-results-suggest-mode" class="suggest-mode-btn" data-action="play-suggested-mode" data-mode-id="${escapeHtml(grandModeId)}">⚡ Try the 5-Minute 100-Fact Challenge →</button>`
+          : '';
+      }
     }
 
     const replayBtn = document.getElementById('btn-results-replay');
@@ -913,17 +1018,27 @@ export function createArenaController({
     if (isTimedSprint) {
       const modeMeta = getModeMeta(gameDef, modeId);
       const durationSec = modeMeta.durationSec || 300;
+      const goalDurationSec = modeMeta.goalDurationSec || durationSec;
+      const stopAtTargetFacts = Boolean(modeMeta.stopAtTargetFacts);
+      const countUpClock = Boolean(modeMeta.countUpClock);
       const targetFacts = modeMeta.targetFacts || 100;
       const deck = gameDef.createSprintQuestionDeck(modeId);
       const firstQ = deck.nextQuestion();
       const sprintStat = (gameSave.sprintStats && gameSave.sprintStats[modeId]) || { bestScore: 0, bestPacePerMin: 0 };
+      const nextMilestone = modeId === (gameDef.grandPrizeModeId || 'mix')
+        ? getNextSprintMilestone(gameSave, gameDef)
+        : null;
       const now = Date.now();
 
       roundState = Object.assign(createRoundState(modeId, [firstQ]), {
         isTimedSprint: true,
         deck,
         durationSec,
+        goalDurationSec,
+        stopAtTargetFacts,
+        countUpClock,
         targetFacts,
+        nextMilestone,
         startMs: now,
         endMs: now + durationSec * 1000,
         correctSolved: 0,
@@ -938,8 +1053,9 @@ export function createArenaController({
       document.getElementById('sprint-pace-hud')?.classList.remove('hidden');
       const targetLbl = document.getElementById('sprint-target-label');
       if (targetLbl) {
-        const paceGoal = Math.round(targetFacts / (durationSec / 60));
-        targetLbl.textContent = `🎯 ${targetFacts} Facts in ${formatDurationClock(durationSec)} (${paceGoal}/min Pace)`;
+        const paceGoal = Math.round(targetFacts / (goalDurationSec / 60));
+        const nextSuffix = nextMilestone ? ` • Next: ⚔️ ≤ ${nextMilestone.milestoneLabel}` : '';
+        targetLbl.textContent = `🎯 ${targetFacts} Facts in ${formatDurationClock(goalDurationSec)} (${paceGoal}/min Pace)${nextSuffix}`;
       }
       renderSprintTopbarSkeleton();
     } else {
@@ -1011,6 +1127,10 @@ export function createArenaController({
       roundState.numBuf = roundState.numBuf === '0' ? d : roundState.numBuf + d;
       const slot = document.getElementById('slot-main');
       if (slot) (slot.querySelector('.cross-slot-val') || slot).textContent = roundState.numBuf;
+      if (roundState.isTimedSprint && roundState.numBuf !== '' && Number(roundState.numBuf) === q.answer) {
+        slot?.classList.add('correct-flash');
+        handleCorrectSolve();
+      }
     } else if (q.inputType === 'quot_rem') {
       if (roundState.activeSlot === 'q') {
         if (roundState.qBuf.length >= 2) return;
@@ -1309,13 +1429,16 @@ export function createArenaController({
     if (!c || !gameSave.unlockedDragons.includes(id)) return;
     const modeMeta = getModeMeta(gameDef, c.modeId);
     const isColossal = Boolean(c.isColossal);
+    const isMilestone = Boolean(c.milestoneSec) && !isColossal;
     SFX.tap();
     detailCompanionId = id;
     modalDetailEl.querySelector('.modal-card')?.classList.toggle('colossal-modal', isColossal);
     document.getElementById('detail-dragon-name').textContent = c.name;
     document.getElementById('detail-dragon-tribe').textContent = isColossal
       ? `${c.scaleLabel || c.tribe} • ${c.tribe}`
-      : `${c.tribe} • ${modeMeta.title}`;
+      : (isMilestone
+        ? `⏱️ ≤ ${c.milestoneLabel} • ${c.tribe}`
+        : `${c.tribe} • ${modeMeta.title}`);
     document.getElementById('detail-dragon-img').src = c.image;
     document.getElementById('detail-dragon-bio').textContent = c.bio;
     document.getElementById('detail-dragon-quote').textContent = `"${pick(c.quotes)}"`;
@@ -1634,6 +1757,7 @@ export function createArenaController({
         SFX.tap();
         const makeBuddy = actionEl.dataset.makeBuddy === 'true';
         const unlocked = pendingUnlocks.shift();
+        unlockBatchIndex++;
         if (makeBuddy && unlocked) {
           const targetId = resolveStudyBuddyId(gameSave, gameDef, unlocked.id);
           if (targetId) {

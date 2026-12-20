@@ -1,11 +1,14 @@
 import { escapeHtml } from '../dom.js';
 import {
   formatDurationClock,
+  formatSprintTimeMs,
   getActiveBuddy,
   getModeCompanions,
   getModeMeta,
   getNextCompanionSpotlight,
   getNextSequentialPrize,
+  getNextSprintMilestone,
+  getSprintMilestones,
   getTrainableCompanions,
   getUnlockedCompanions,
   isCompanionUnlocked,
@@ -25,9 +28,13 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
   const grandModeId = gameDef.grandPrizeModeId || 'mix';
   const grandGoal = gameDef.grandPrizeGoalFacts || 100;
   const grandDurLabel = formatDurationClock(gameDef.grandPrizeDurationSec || 300);
-  const grandStat = sprintStats[grandModeId] || { bestScore: 0, bestPacePerMin: 0 };
+  const grandStat = sprintStats[grandModeId] || { bestScore: 0, bestPacePerMin: 0, bestHundredMs: 0 };
   const best5m = grandStat.bestScore || 0;
   const best5mPace = grandStat.bestPacePerMin || 0;
+  const bestHundredMs = grandStat.bestHundredMs || 0;
+  const sprintMilestones = isTimedSprint ? getSprintMilestones(gameDef) : [];
+  const hasMultiMilestones = sprintMilestones.length > 1;
+  const nextMilestone = hasMultiMilestones ? getNextSprintMilestone(gameSave, gameDef) : null;
   const prizeUnlocked = gameDef.grandPrizeId ? isCompanionUnlocked(gameSave, gameDef.grandPrizeId) : false;
   const prizeComp = gameDef.companions.find(c => c.id === gameDef.grandPrizeId) || gameDef.companions[gameDef.companions.length - 1];
 
@@ -43,7 +50,29 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
   let peekAllUnlocked;
   let rightStatHTML;
 
-  if (isTimedSprint) {
+  if (isTimedSprint && hasMultiMilestones) {
+    if (best5m < grandGoal && nextMilestone && nextMilestone.id === gameDef.grandPrizeId) {
+      progressPct = Math.min(100, Math.round((best5m / grandGoal) * 100));
+      nextCaption = `${Math.max(0, grandGoal - best5m)} more facts in ${grandDurLabel} to awaken ${prizeComp.name} & open Diablo II milestones!`;
+      peekImg = prizeComp.image;
+      peekAllUnlocked = false;
+    } else if (nextMilestone) {
+      progressPct = Math.min(100, Math.round((unlocked.length / gameDef.companions.length) * 100));
+      const bestSuffix = bestHundredMs > 0 ? ` (Best: ${formatSprintTimeMs(bestHundredMs)})` : '';
+      nextCaption = `Next Unlock: Finish 100 facts in ≤ ${nextMilestone.milestoneLabel} for ${nextMilestone.name}!${bestSuffix}`;
+      peekImg = nextMilestone.image;
+      peekAllUnlocked = false;
+    } else {
+      progressPct = 100;
+      nextCaption = `🔥 Ultimate 3:30 Champion! All ${gameDef.companions.length} Rewards Unlocked!`;
+      peekImg = gameDef.companions[gameDef.companions.length - 1].image;
+      peekAllUnlocked = true;
+    }
+    const bestLabel = bestHundredMs > 0
+      ? `⏱️ Best 100: ${formatSprintTimeMs(bestHundredMs)}`
+      : `🏆 Best: ${best5m}/${grandGoal}`;
+    rightStatHTML = `<span class="unlock-count-label">${gameDef.companionEmoji} ${unlocked.length}/${gameDef.companions.length} Rewards • ${bestLabel}</span>`;
+  } else if (isTimedSprint) {
     progressPct = prizeUnlocked ? 100 : Math.min(100, Math.round((best5m / grandGoal) * 100));
     nextCaption = prizeUnlocked
       ? `👑 Grand Champion! Colossal ${prizeComp.name} Awakened!`
@@ -81,7 +110,22 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
   let mixMastered;
   let mixRecordText;
   let mixProgHTML;
-  if (isTimedSprint) {
+  if (isTimedSprint && hasMultiMilestones) {
+    const goalSec = gameDef.goalDurationSec || 240;
+    mixMastered = bestHundredMs > 0 && bestHundredMs <= goalSec * 1000;
+    mixRecordText = mixStat.rounds === 0
+      ? 'New Gauntlet!'
+      : (bestHundredMs > 0
+        ? `⏱️ Best 100: ${formatSprintTimeMs(bestHundredMs)} (${best5mPace.toFixed(1)}/min) • ${mixStat.rounds} ${mixStat.rounds === 1 ? 'run' : 'runs'}`
+        : `🏅 Best: ${best5m} facts (${best5mPace.toFixed(1)}/min) • ${mixStat.rounds} ${mixStat.rounds === 1 ? 'run' : 'runs'}`);
+    mixProgHTML = nextMilestone
+      ? `
+        <span style="font-size:0.82rem; font-weight:800;">⚔️ ${unlocked.length}/${gameDef.companions.length} Rewards</span>
+        <div class="mini-track"><div class="mini-fill" style="width:${Math.min(100, Math.round((unlocked.length / gameDef.companions.length) * 100))}%"></div></div>
+        <span style="font-size:0.8rem; font-weight:700; color:rgba(255,255,255,0.92);">Next: ≤ ${escapeHtml(nextMilestone.milestoneLabel)} → ${escapeHtml(nextMilestone.name)}</span>
+      `
+      : `<span style="font-size:0.86rem; font-weight:800; color:#FDE68A;">🔥 All ${gameDef.companions.length} Sanctuary Milestones Conquered (≤ 3:30)! ✨</span>`;
+  } else if (isTimedSprint) {
     mixMastered = prizeUnlocked || best5m >= grandGoal;
     mixRecordText = mixStat.rounds === 0
       ? 'New Challenge!'
@@ -139,6 +183,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
         ? 'New Sprint!'
         : `🏅 Best: ${stSprint.bestScore} (${stSprint.bestPacePerMin.toFixed(1)}/min)`;
       const fillPct = Math.min(100, Math.round((stSprint.bestScore / mTarget) * 100));
+      const mPaceGoal = Math.round(mTarget / (mDur / 60));
       const sprintBoxHTML = st.rounds > 0 && stSprint.bestPacePerMin > 0
         ? `
           <div class="mode-dragon-box ${mastered ? 'complete' : ''}">
@@ -152,7 +197,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
         : `
           <div class="mode-dragon-box">
             <div class="mode-dragon-row">
-              <span>🎯 Target: ${mTarget} in ${durLabel} (20/min)</span>
+              <span>🎯 Target: ${mTarget} in ${durLabel} (${mPaceGoal}/min)</span>
             </div>
           </div>
         `;
@@ -342,6 +387,13 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
     const isBuddy = gameSave.activeBuddyId === c.id && isUnl;
     const modeMeta = getModeMeta(gameDef, c.modeId);
     const kindEmoji = c.kind === 'Cat' ? '🐱' : (c.kind === 'Power' ? '⚡' : (c.kind === 'Skill' ? '🥋' : (c.kind === 'Object / Person' ? '🤡' : '💎')));
+    const isMilestoneCard = Boolean(isTimedSprint && c.milestoneSec);
+    const milestoneCardClass = c.isGoalChampion
+      ? ' milestone-goal'
+      : (c.isMythicChampion ? ' milestone-mythic' : '');
+    const milestoneBadgeText = c.isGoalChampion
+      ? `✨ ≤ ${c.milestoneLabel} GOAL`
+      : (c.isMythicChampion ? `🔥 ≤ ${c.milestoneLabel} MYTHIC` : `⏱️ ≤ ${c.milestoneLabel}`);
 
     if (isUnl) {
       let actionBtnHTML;
@@ -387,18 +439,48 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
         `;
       }
 
+      const secondBadgeHTML = isMilestoneCard
+        ? `<span class="milestone-time-pill${milestoneCardClass}">${escapeHtml(milestoneBadgeText)}</span>`
+        : (c.kind
+          ? `<span class="prize-kind-pill">${kindEmoji} ${escapeHtml(c.kind)}</span>`
+          : `<span class="quest-pill">${modeMeta.icon} ${escapeHtml(modeMeta.shortTitle)}</span>`);
+
       return `
-        <div class="dragon-card unlocked ${isBuddy ? 'active-buddy' : ''}" data-action="open-companion-detail" data-companion-id="${escapeHtml(c.id)}">
+        <div class="dragon-card unlocked${milestoneCardClass} ${isBuddy ? 'active-buddy' : ''}" data-action="open-companion-detail" data-companion-id="${escapeHtml(c.id)}">
           <div class="dragon-portrait-box">
             <img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" />
           </div>
           <div class="dragon-badges-row">
             <span class="tribe-pill">${escapeHtml(c.tribe)}</span>
-            ${c.kind ? `<span class="prize-kind-pill">${kindEmoji} ${escapeHtml(c.kind)}</span>` : `<span class="quest-pill">${modeMeta.icon} ${escapeHtml(modeMeta.shortTitle)}</span>`}
+            ${secondBadgeHTML}
           </div>
           <h3 class="dragon-name">${escapeHtml(c.name)}</h3>
           <p class="dragon-bio">${escapeHtml(c.bio)}</p>
           ${actionBtnHTML}
+        </div>
+      `;
+    }
+
+    if (isMilestoneCard) {
+      const shaveHint = bestHundredMs > c.milestoneSec * 1000
+        ? ` Only <strong>${((bestHundredMs - c.milestoneSec * 1000) / 1000).toFixed(1)}s</strong> faster than your best!`
+        : '';
+      return `
+        <div class="dragon-card locked${milestoneCardClass}">
+          <div class="dragon-portrait-box">
+            <img src="${escapeHtml(c.image)}" alt="Locked Mystery ${escapeHtml(gameDef.companionNoun)}" loading="lazy" />
+            <div class="lock-overlay">
+              <span style="font-size:1.5rem;">🔒</span>
+              <span class="lock-star-pill">${escapeHtml(milestoneBadgeText)}</span>
+            </div>
+          </div>
+          <div class="dragon-badges-row">
+            <span class="tribe-pill">${escapeHtml(c.tribe)}</span>
+            <span class="milestone-time-pill${milestoneCardClass}">${escapeHtml(milestoneBadgeText)}</span>
+          </div>
+          <h3 class="dragon-name">${c.isGoalChampion ? '??? • 4:00 Goal' : (c.isMythicChampion ? '??? • 3:30 Mythic' : '???')}</h3>
+          <p class="dragon-bio">Finish <strong>100 facts in ≤ ${escapeHtml(c.milestoneLabel)}</strong> in the 100-Fact Gauntlet to unlock this ${escapeHtml(c.tribe)} reward!${shaveHint}</p>
+          <button type="button" class="locked-quest-btn" data-action="start-round" data-mode-id="${escapeHtml(grandModeId)}">⚡ Run Gauntlet →</button>
         </div>
       `;
     }
@@ -555,7 +637,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
       </div>
       ${typeof gameDef.renderSanctuaryOverviewHTML === 'function' ? gameDef.renderSanctuaryOverviewHTML(gameSave, gameDef) : ''}
       ${colossalSectionHTML}
-      ${colossalCompanions.length > 0 && regularCompanions.length > 0 ? '<h3 class="sanctuary-subhead">🌟 Your Study Coach</h3>' : ''}
+      ${colossalCompanions.length > 0 && regularCompanions.length > 0 ? `<h3 class="sanctuary-subhead">${hasMultiMilestones ? '⚔️ Diablo II Speed Milestones (4:55 → 3:30) &amp; Study Coach' : '🌟 Your Study Coach'}</h3>` : ''}
       <div id="dragons-grid" class="dragons-grid">
         ${companionsGridHTML}
       </div>

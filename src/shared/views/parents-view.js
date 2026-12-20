@@ -15,10 +15,12 @@ import {
 } from '../storage.js';
 import {
   filterCompanionsByFaction,
+  formatSprintTimeMs,
   getCompanionFactions,
   getModeCompanions,
   getModeMeta,
   getNextSequentialPrize,
+  getSprintMilestones,
   getStarterUnlockedIds,
   getUnlockedCompanions,
   isCompanionUnlocked,
@@ -173,9 +175,11 @@ export function createParentsController({
     const sprintStats = gameSave.sprintStats || {};
     const grandModeId = gameDef.grandPrizeModeId || 'mix';
     const grandGoal = gameDef.grandPrizeGoalFacts || 100;
-    const grandSprint = sprintStats[grandModeId] || { bestScore: 0, bestPacePerMin: 0 };
+    const grandSprint = sprintStats[grandModeId] || { bestScore: 0, bestPacePerMin: 0, bestHundredMs: 0 };
     const best5m = grandSprint.bestScore || 0;
     const best5mPace = grandSprint.bestPacePerMin || 0;
+    const bestHundredMs = grandSprint.bestHundredMs || 0;
+    const hasMultiMilestones = isTimedSprint && getSprintMilestones(gameDef).length > 1;
     const prizeUnlocked = gameDef.grandPrizeId ? isCompanionUnlocked(gameSave, gameDef.grandPrizeId) : false;
 
     const overallAcc = totalQuestions > 0 ? Math.round((totalFirstTry / totalQuestions) * 100) + '%' : '—';
@@ -284,7 +288,9 @@ export function createParentsController({
         const sp = sprintStats[x.meta.id] || { bestScore: 0, bestPacePerMin: 0 };
         bestCell = rounds > 0 ? `Best: ${sp.bestScore} (${sp.bestPacePerMin.toFixed(1)}/m)` : 'Best: —';
         compCell = x.meta.id === grandModeId
-          ? `👑 Grand Prize (${prizeUnlocked ? 'Awakened ✓' : `${best5m}/${grandGoal}`})`
+          ? (hasMultiMilestones
+            ? `⚔️ ${unlockedCount}/${gameDef.companions.length} Rewards`
+            : `👑 Grand Prize (${prizeUnlocked ? 'Awakened ✓' : `${best5m}/${grandGoal}`})`)
           : '🎯 Speed Training';
       } else if (gameDef.progressionType === 'sequential') {
         bestCell = `Best: ${rounds > 0 ? `${st.bestFirstTry}/10` : '—'}`;
@@ -603,12 +609,12 @@ export function createParentsController({
                 <div class="parents-kpi-val">${overallAcc}</div>
               </div>
               <div class="parents-kpi-card">
-                <div class="parents-kpi-label">5-Min Best</div>
-                <div class="parents-kpi-val">${best5m} / ${grandGoal}</div>
+                <div class="parents-kpi-label">${hasMultiMilestones ? 'Best 100-Fact Time' : '5-Min Best'}</div>
+                <div class="parents-kpi-val">${hasMultiMilestones && bestHundredMs > 0 ? formatSprintTimeMs(bestHundredMs) : `${best5m} / ${grandGoal}`}</div>
               </div>
               <div class="parents-kpi-card">
-                <div class="parents-kpi-label">5-Min Best Pace</div>
-                <div class="parents-kpi-val">${best5mPace.toFixed(1)} / min</div>
+                <div class="parents-kpi-label">${hasMultiMilestones ? `${escapeHtml(gameDef.companionNounPlural)} Unlocked` : '5-Min Best Pace'}</div>
+                <div class="parents-kpi-val">${hasMultiMilestones ? `${unlockedCount} / ${gameDef.companions.length}` : `${best5mPace.toFixed(1)} / min`}</div>
               </div>
             ` : `
               <div class="parents-kpi-card">

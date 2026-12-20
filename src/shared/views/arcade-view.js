@@ -6,7 +6,7 @@ import {
   isGamePackEnabled,
   loadDeviceSettings
 } from '../storage.js';
-import { getActiveBuddy, getUnlockedCompanions, isCompanionUnlocked } from '../progression.js';
+import { formatSprintTimeMs, getActiveBuddy, getSprintMilestones, getUnlockedCompanions, isCompanionUnlocked } from '../progression.js';
 import { getSuperMeowSummary, loadSuperMeowSave } from '../../games/super-meow-training/state.js';
 import { getCatProfileById } from '../../games/super-meow-training/config.js';
 
@@ -78,13 +78,27 @@ export function renderArcadeView({
     if (isTimedSprint) {
       const grandModeId = game.grandPrizeModeId || 'mix';
       const grandGoal = game.grandPrizeGoalFacts || 100;
-      const best5m = (save.sprintStats && save.sprintStats[grandModeId] && save.sprintStats[grandModeId].bestScore) || 0;
-      const prizeUnlocked = game.grandPrizeId ? isCompanionUnlocked(save, game.grandPrizeId) : false;
-      statsHTML = `
-        <span>🏆 Best 5m: ${best5m}/${grandGoal}</span>
-        <span>${game.companionEmoji} ${prizeUnlocked ? 'Darkstalker Awakened!' : 'Grand Prize Locked'}</span>
-        <span>🎯 ${save.totalSolved} Solved</span>
-      `;
+      const grandStat = (save.sprintStats && save.sprintStats[grandModeId]) || { bestScore: 0, bestHundredMs: 0 };
+      const best5m = grandStat.bestScore || 0;
+      const bestHundredMs = grandStat.bestHundredMs || 0;
+      const hasMultiMilestones = getSprintMilestones(game).length > 1;
+      if (hasMultiMilestones) {
+        const bestText = bestHundredMs > 0
+          ? `⏱️ Best 100: ${formatSprintTimeMs(bestHundredMs)}`
+          : `🏆 Best: ${best5m}/${grandGoal}`;
+        statsHTML = `
+          <span>${bestText}</span>
+          <span>${game.companionEmoji} ${unlockedCount} / ${totalCompanions} ${escapeHtml(game.companionNounPlural)}</span>
+          <span>🎯 ${save.totalSolved} Solved</span>
+        `;
+      } else {
+        const prizeUnlocked = game.grandPrizeId ? isCompanionUnlocked(save, game.grandPrizeId) : false;
+        statsHTML = `
+          <span>🏆 Best 5m: ${best5m}/${grandGoal}</span>
+          <span>${game.companionEmoji} ${prizeUnlocked ? 'Darkstalker Awakened!' : 'Grand Prize Locked'}</span>
+          <span>🎯 ${save.totalSolved} Solved</span>
+        `;
+      }
     } else {
       statsHTML = `
         <span>⭐ ${save.stars} Stars</span>

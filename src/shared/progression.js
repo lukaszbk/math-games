@@ -291,15 +291,40 @@ export function formatDurationClock(totalSeconds) {
   return `${mins}:${String(rem).padStart(2, '0')}`;
 }
 
+export function formatSprintTimeMs(ms) {
+  const safeMs = Math.max(0, Number(ms) || 0);
+  const totalTenths = Math.round(safeMs / 100);
+  const tenths = totalTenths % 10;
+  const totalSecs = Math.floor(totalTenths / 10);
+  const mins = Math.floor(totalSecs / 60);
+  const secs = totalSecs % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}.${tenths}`;
+}
+
+export function getSprintMilestones(gameDef) {
+  if (!gameDef || !Array.isArray(gameDef.companions)) return [];
+  return gameDef.companions
+    .filter(c => typeof c.milestoneSec === 'number' && c.milestoneSec > 0)
+    .slice()
+    .sort((a, b) => b.milestoneSec - a.milestoneSec);
+}
+
+export function getNextSprintMilestone(gameSave, gameDef) {
+  return getSprintMilestones(gameDef).find(c => !isCompanionUnlocked(gameSave, c.id)) || null;
+}
+
 export function computeSprintPaceTelemetry({
   correctSolved = 0,
   elapsedMs = 0,
   durationSec = 300,
+  goalDurationSec = null,
+  countUp = false,
   targetFacts = 100,
   bestPacePerMin = 0,
   bestScore = 0
 }) {
   const safeDuration = Math.max(1, Number(durationSec) || 300);
+  const safeGoalDuration = Math.max(1, Number(goalDurationSec) || safeDuration);
   const safeTarget = Math.max(1, Number(targetFacts) || 100);
   const safeSolved = Math.max(0, Number(correctSolved) || 0);
   const totalMs = safeDuration * 1000;
@@ -307,14 +332,24 @@ export function computeSprintPaceTelemetry({
   const elapsedSec = clampedElapsedMs / 1000;
   const remainingMs = Math.max(0, totalMs - clampedElapsedMs);
   const remClockSec = Math.ceil(remainingMs / 1000);
-  const formattedClock = formatDurationClock(remClockSec);
+  const formattedElapsed = formatDurationClock(Math.floor(elapsedSec));
+  const formattedRemaining = formatDurationClock(remClockSec);
+  const formattedClock = countUp ? formattedElapsed : formattedRemaining;
 
-  const expectedByNow = (elapsedSec / safeDuration) * safeTarget;
+  const expectedByNow = (elapsedSec / safeGoalDuration) * safeTarget;
   const paceDelta = safeSolved - expectedByNow;
   const youPct = Math.min(100, (safeSolved / safeTarget) * 100);
-  const targetPct = Math.min(100, (elapsedSec / safeDuration) * 100);
+  const targetPct = Math.min(100, (elapsedSec / safeGoalDuration) * 100);
 
-  const goalPaceLabel = safeTarget === 100 && safeDuration === 300 ? '100-in-5:00' : '20/min';
+  let goalPaceLabel;
+  if (safeTarget === 100 && safeGoalDuration === 240) {
+    goalPaceLabel = '100-in-4:00';
+  } else if (safeTarget === 100 && safeGoalDuration === 300) {
+    goalPaceLabel = '100-in-5:00';
+  } else {
+    goalPaceLabel = `${Math.round(safeTarget / (safeGoalDuration / 60))}/min`;
+  }
+
   let targetState;
   let targetStatusText;
   if (safeSolved >= safeTarget) {
@@ -322,7 +357,10 @@ export function computeSprintPaceTelemetry({
     targetStatusText = `🏆 Goal Reached! (${safeSolved}/${safeTarget})`;
   } else if (elapsedSec < 3 && safeSolved === 0) {
     targetState = 'ready';
-    targetStatusText = `🎯 Target: ${safeTarget} facts in ${formatDurationClock(safeDuration)}`;
+    targetStatusText = `🎯 Target: ${safeTarget} facts in ${formatDurationClock(safeGoalDuration)}`;
+  } else if (countUp && elapsedSec > safeGoalDuration) {
+    targetState = 'behind';
+    targetStatusText = `⚔️ Beat ${formatDurationClock(safeDuration)} Cap — ${formattedRemaining} left for milestones!`;
   } else if (paceDelta >= 0.6) {
     targetState = 'ahead';
     targetStatusText = `🚀 Ahead of ${goalPaceLabel} pace (+${paceDelta.toFixed(1)} facts)`;
@@ -364,6 +402,8 @@ export function computeSprintPaceTelemetry({
     elapsedSec,
     remainingMs,
     formattedClock,
+    formattedElapsed,
+    formattedRemaining,
     expectedByNow,
     paceDelta,
     youPct,
@@ -386,6 +426,7 @@ export function applySprintCompletion({
   correctSolved = 0,
   attempted = 0,
   durationSec = 300,
+  elapsedMs = 0,
   hundredthFactMs = 0,
   now = Date.now()
 }) {
@@ -400,25 +441,34 @@ export function applySprintCompletion({
   const safeSolved = Math.max(0, Number(correctSolved) || 0);
   const safeAttempted = Math.max(safeSolved, Number(attempted) || 0);
   const safeDuration = Math.max(1, Number(durationSec) || 300);
-  const pacePerMin = Math.round((safeSolved / (safeDuration / 60)) * 100) / 100;
+  const safeElapsedMs = Math.max(0, Number(elapsedMs) || 0);
+  const safeHundredthMs = Math.max(0, Number(hundredthFactMs) || 0);
+  const effectiveDurationSec = safeElapsedMs > 0 ? Math.max(1, safeElapsedMs / 1000) : safeDuration;
+  const pacePerMin = Math.round((safeSolved / (effectiveDurationSec / 60)) * 100) / 100;
+
+  const goalFacts = gameDef.grandPrizeGoalFacts || 100;
+  const completionMs = safeSolved >= goalFacts
+    ? (safeHundredthMs > 0 ? safeHundredthMs : (safeElapsedMs > 0 ? safeElapsedMs : safeDuration * 1000))
+    : 0;
 
   const isNewBestScore = safeSolved > prevSprint.bestScore;
   const isNewBestPace = pacePerMin > prevSprint.bestPacePerMin && safeSolved > 0;
+  const isNewBestHundredMs = completionMs > 0 && (prevSprint.bestHundredMs <= 0 || completionMs < prevSprint.bestHundredMs);
 
   gameSave.sprintStats[modeId] = {
     bestScore: Math.max(prevSprint.bestScore, safeSolved),
     bestPacePerMin: Math.max(prevSprint.bestPacePerMin, pacePerMin),
     lastScore: safeSolved,
     lastPacePerMin: pacePerMin,
-    bestHundredMs: hundredthFactMs > 0
-      ? (prevSprint.bestHundredMs > 0 ? Math.min(prevSprint.bestHundredMs, hundredthFactMs) : hundredthFactMs)
+    bestHundredMs: completionMs > 0
+      ? (prevSprint.bestHundredMs > 0 ? Math.min(prevSprint.bestHundredMs, completionMs) : completionMs)
       : prevSprint.bestHundredMs
   };
 
   let starsEarned = safeSolved >= 1 ? 3 : 1;
   const breakdown = [
     {
-      label: `⏱️ Completed ${formatDurationClock(safeDuration)} Fluency Sprint`,
+      label: `⏱️ Completed ${formatDurationClock(effectiveDurationSec)} Fluency Sprint`,
       val: `+${starsEarned} ⭐`
     }
   ];
@@ -429,15 +479,26 @@ export function applySprintCompletion({
   }
   if (pacePerMin >= 20) {
     starsEarned += 1;
-    breakdown.push({ label: '🚀 Target Fluency Pace (20+ facts/min!)', val: '+1 ⭐' });
+    breakdown.push({ label: '🚀 5-Minute Fluency Pace (20+ facts/min!)', val: '+1 ⭐' });
   }
-  const goalFacts = gameDef.grandPrizeGoalFacts || 100;
+  if (pacePerMin >= 25) {
+    starsEarned += 1;
+    breakdown.push({ label: '🔥 4-Minute Goal Pace (25+ facts/min!)', val: '+1 ⭐' });
+  }
   if (modeId === gameDef.grandPrizeModeId && safeSolved >= goalFacts) {
-    starsEarned += 2;
-    breakdown.push({
-      label: gameDef.mixBonusLabel || '⚡ 5-Minute 100-Fact Mastery Bonus',
-      val: '+2 ⭐'
-    });
+    if (gameDef.goalDurationSec && completionMs > 0 && completionMs <= gameDef.goalDurationSec * 1000) {
+      starsEarned += 3;
+      breakdown.push({
+        label: gameDef.mixBonusLabel || '⚡ Under-4:00 100-Fact Champion Bonus',
+        val: '+3 ⭐'
+      });
+    } else {
+      starsEarned += 2;
+      breakdown.push({
+        label: '⚡ 100-Fact Mastery Bonus',
+        val: '+2 ⭐'
+      });
+    }
   }
 
   gameSave.stars += starsEarned;
@@ -460,16 +521,24 @@ export function applySprintCompletion({
 
   const maxSec = gameDef.grandPrizeDurationSec || 300;
   const pendingUnlocks = [];
-  if (
-    gameDef.grandPrizeId &&
-    modeId === gameDef.grandPrizeModeId &&
-    safeSolved >= goalFacts &&
-    safeDuration <= maxSec &&
-    !isCompanionUnlocked(gameSave, gameDef.grandPrizeId)
-  ) {
-    gameSave.unlockedDragons.push(gameDef.grandPrizeId);
-    const prize = (gameDef.companions || []).find(c => c.id === gameDef.grandPrizeId);
-    if (prize) pendingUnlocks.push(prize);
+  const milestones = getSprintMilestones(gameDef);
+  if (modeId === gameDef.grandPrizeModeId && safeSolved >= goalFacts) {
+    if (milestones.length > 0) {
+      for (const m of milestones) {
+        if (completionMs > 0 && completionMs <= m.milestoneSec * 1000 && !isCompanionUnlocked(gameSave, m.id)) {
+          gameSave.unlockedDragons.push(m.id);
+          pendingUnlocks.push(m);
+        }
+      }
+    } else if (
+      gameDef.grandPrizeId &&
+      safeDuration <= maxSec &&
+      !isCompanionUnlocked(gameSave, gameDef.grandPrizeId)
+    ) {
+      gameSave.unlockedDragons.push(gameDef.grandPrizeId);
+      const prize = (gameDef.companions || []).find(c => c.id === gameDef.grandPrizeId);
+      if (prize) pendingUnlocks.push(prize);
+    }
   }
 
   return {
@@ -477,9 +546,11 @@ export function applySprintCompletion({
     breakdown,
     pendingUnlocks,
     pacePerMin,
+    completionMs,
     prevBestScore: prevSprint.bestScore,
     prevBestPacePerMin: prevSprint.bestPacePerMin,
     isNewBestScore,
-    isNewBestPace
+    isNewBestPace,
+    isNewBestHundredMs
   };
 }

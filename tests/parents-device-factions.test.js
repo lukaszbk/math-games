@@ -162,8 +162,15 @@ test('Faction parsing and extraction covers all 8 games including hybrids, Multi
   assert.deepEqual(parseCompanionFactions(''), []);
   assert.deepEqual(parseCompanionFactions(null), []);
 
-  // Multiplication Facts has sanctuaryFilters: [] but companions use NightWing and NightWing • IceWing
-  assert.deepEqual(getCompanionFactions(MULTIPLICATION_FACTS_GAME), ['NightWing', 'IceWing']);
+  // Multiplication Facts includes Diablo II Sanctuary factions plus NightWing & IceWing
+  assert.deepEqual(getCompanionFactions(MULTIPLICATION_FACTS_GAME), [
+    'Sanctuary Monsters',
+    'Sanctuary Heroes',
+    'High Heavens',
+    'Mythic Bosses',
+    'NightWing',
+    'IceWing'
+  ]);
 
   // Every companion in every game matches at least one extracted faction
   for (const game of GAMES) {
