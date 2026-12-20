@@ -6,7 +6,7 @@ import {
   isGamePackEnabled,
   loadDeviceSettings
 } from '../storage.js';
-import { formatSprintTimeMs, getActiveBuddy, getSprintMilestones, getUnlockedCompanions, isCompanionUnlocked } from '../progression.js';
+import { formatDurationClock, formatSprintTimeMs, getActiveBuddy, getSprintMilestones, getUnlockedCompanions, isCompanionUnlocked } from '../progression.js';
 import { getSuperMeowSummary, loadSuperMeowSave } from '../../games/super-meow-training/state.js';
 import { getCatProfileById } from '../../games/super-meow-training/config.js';
 
@@ -75,7 +75,16 @@ export function renderArcadeView({
     const totalCompanions = game.companions.length;
 
     let statsHTML = '';
-    if (isTimedSprint) {
+    if (isTimedSprint && game.sprintStyle === 'race-to-target') {
+      const grandModeId = game.grandPrizeModeId || 'mix';
+      const bestTimeMs = (save.sprintStats && save.sprintStats[grandModeId] && save.sprintStats[grandModeId].bestTimeMs) || 0;
+      const bestStr = bestTimeMs > 0 ? formatDurationClock(Math.floor(bestTimeMs / 1000)) : '—';
+      statsHTML = `
+        <span>⏱️ Best 100: ${bestStr}</span>
+        <span>${game.companionEmoji} ${unlockedCount} / ${totalCompanions} ${escapeHtml(game.companionNounPlural)}</span>
+        <span>🎯 ${save.totalSolved} Solved</span>
+      `;
+    } else if (isTimedSprint) {
       const grandModeId = game.grandPrizeModeId || 'mix';
       const grandGoal = game.grandPrizeGoalFacts || 100;
       const grandStat = (save.sprintStats && save.sprintStats[grandModeId]) || { bestScore: 0, bestHundredMs: 0 };

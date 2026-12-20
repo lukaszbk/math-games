@@ -139,3 +139,19 @@
   --jade-100: #FEF3C7;
   --jade-50: #FFFBEB;
 }
+
+/* Torchlit Stone & Crimson Gold Theme (Addition & Subtraction Facts — Sanctuary) */
+[data-theme="sanctuary"] {
+  --bg-parchment: #FAF6F2;
+  --bg-parchment-deep: #EFE5DC;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F5EFEA;
+  --border-warm: #DECFC3;
+  --border-strong: #C4AEA0;
+
+  --jade-700: #991B1B;
+  --jade-600: #B91C1C;
+  --jade-500: #DC2626;
+  --jade-100: #FEE2E2;
+  --jade-50: #FEF2F2;
+}

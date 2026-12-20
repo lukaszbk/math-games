@@ -46,7 +46,15 @@ export function createDefaultModeZeroMap(allModeIds) {
 export function createDefaultSprintStats(allModeIds) {
   const stats = {};
   allModeIds.forEach(m => {
-    stats[m] = { bestScore: 0, bestPacePerMin: 0, lastScore: 0, lastPacePerMin: 0, bestHundredMs: 0 };
+    stats[m] = {
+      bestScore: 0,
+      bestPacePerMin: 0,
+      lastScore: 0,
+      lastPacePerMin: 0,
+      bestHundredMs: 0,
+      bestTimeMs: 0,
+      lastTimeMs: 0
+    };
   });
   return stats;
 }
@@ -110,7 +118,9 @@ export function normalizeAndMigrateGameSave(parsed, gameDef) {
         bestPacePerMin: typeof src.bestPacePerMin === 'number' && src.bestPacePerMin >= 0 ? src.bestPacePerMin : baseSprint[m].bestPacePerMin,
         lastScore: typeof src.lastScore === 'number' && src.lastScore >= 0 ? src.lastScore : baseSprint[m].lastScore,
         lastPacePerMin: typeof src.lastPacePerMin === 'number' && src.lastPacePerMin >= 0 ? src.lastPacePerMin : baseSprint[m].lastPacePerMin,
-        bestHundredMs: typeof src.bestHundredMs === 'number' && src.bestHundredMs >= 0 ? src.bestHundredMs : baseSprint[m].bestHundredMs
+        bestHundredMs: typeof src.bestHundredMs === 'number' && src.bestHundredMs >= 0 ? src.bestHundredMs : baseSprint[m].bestHundredMs,
+        bestTimeMs: typeof src.bestTimeMs === 'number' && src.bestTimeMs >= 0 ? src.bestTimeMs : baseSprint[m].bestTimeMs,
+        lastTimeMs: typeof src.lastTimeMs === 'number' && src.lastTimeMs >= 0 ? src.lastTimeMs : baseSprint[m].lastTimeMs
       };
     });
   }

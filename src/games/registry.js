@@ -5,6 +5,7 @@ import { SUPERKITTIES_SHAPES_GAME } from './superkitties-shapes/index.js';
 import { MEOW_TRAINING_GAME } from './meow-training/index.js';
 import { LEFTOVERS_ANYONE_GAME } from './leftovers-anyone/index.js';
 import { ADDITION_SUBTRACTION_GAME } from './addition-subtraction/index.js';
+import { ADDITION_SUBTRACTION_FACTS_GAME } from './addition-subtraction-facts/index.js';
 import { HUNDREDS_CHART_GAME } from './hundreds-chart/index.js';
 import { SUPER_MEOW_TRAINING_GAME } from './super-meow-training/index.js';
 
@@ -16,6 +17,7 @@ export const GAMES = [
   MEOW_TRAINING_GAME,
   LEFTOVERS_ANYONE_GAME,
   ADDITION_SUBTRACTION_GAME,
+  ADDITION_SUBTRACTION_FACTS_GAME,
   HUNDREDS_CHART_GAME
 ];
 

@@ -313,6 +313,36 @@ export function getNextSprintMilestone(gameSave, gameDef) {
   return getSprintMilestones(gameDef).find(c => !isCompanionUnlocked(gameSave, c.id)) || null;
 }
 
+export function getNextTimeMilestone(gameSave, gameDef) {
+  if (!gameDef || gameDef.sprintStyle !== 'race-to-target') return null;
+  const starterIds = new Set(getStarterUnlockedIds(gameDef));
+  return (gameDef.companions || [])
+    .slice()
+    .sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0))
+    .find(c => !starterIds.has(c.id) && !isCompanionUnlocked(gameSave, c.id)) || null;
+}
+
+export function getRaceTargetDurationSec(gameSave, gameDef, modeMeta) {
+  const fallback = (modeMeta && modeMeta.durationSec) || (gameDef && gameDef.grandPrizeDurationSec) || 360;
+  if (!gameDef || gameDef.sprintStyle !== 'race-to-target') return fallback;
+  const milestoneModeId = gameDef.milestoneModeId || gameDef.grandPrizeModeId || 'mix';
+  if (!modeMeta || modeMeta.id !== milestoneModeId) return fallback;
+
+  const starterIds = new Set(getStarterUnlockedIds(gameDef));
+  const nextTimed = (gameDef.companions || [])
+    .slice()
+    .sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0))
+    .find(c =>
+      !starterIds.has(c.id) &&
+      !isCompanionUnlocked(gameSave, c.id) &&
+      typeof c.unlockTimeSec === 'number' &&
+      c.unlockTimeSec > 0
+    );
+
+  if (nextTimed) return nextTimed.unlockTimeSec;
+  return gameDef.grandPrizeMaxTimeSec || fallback;
+}
+
 export function computeSprintPaceTelemetry({
   correctSolved = 0,
   elapsedMs = 0,
@@ -321,13 +351,102 @@ export function computeSprintPaceTelemetry({
   countUp = false,
   targetFacts = 100,
   bestPacePerMin = 0,
-  bestScore = 0
+  bestScore = 0,
+  bestTimeMs = 0,
+  sprintStyle = 'countdown',
+  goalLabel = ''
 }) {
   const safeDuration = Math.max(1, Number(durationSec) || 300);
   const safeGoalDuration = Math.max(1, Number(goalDurationSec) || safeDuration);
   const safeTarget = Math.max(1, Number(targetFacts) || 100);
   const safeSolved = Math.max(0, Number(correctSolved) || 0);
   const totalMs = safeDuration * 1000;
+  const isRace = sprintStyle === 'race-to-target';
+
+  if (isRace) {
+    const rawElapsedMs = Math.max(0, Number(elapsedMs) || 0);
+    const elapsedSec = rawElapsedMs / 1000;
+    const remainingMs = Math.max(0, totalMs - rawElapsedMs);
+    const formattedClock = formatDurationClock(Math.floor(elapsedSec));
+
+    const expectedByNow = (elapsedSec / safeDuration) * safeTarget;
+    const paceDelta = safeSolved - expectedByNow;
+    const youPct = Math.min(100, (safeSolved / safeTarget) * 100);
+    const targetPct = Math.min(100, (elapsedSec / safeDuration) * 100);
+    const label = goalLabel || formatDurationClock(safeDuration);
+
+    let targetState;
+    let targetStatusText;
+    if (safeSolved >= safeTarget) {
+      targetState = 'goal-met';
+      targetStatusText = `🏆 Finished in ${formattedClock}!`;
+    } else if (elapsedSec > safeDuration) {
+      targetState = 'behind';
+      targetStatusText = `⏱️ Past ${label} — finish strong! (${safeTarget - safeSolved} left)`;
+    } else if (elapsedSec < 3 && safeSolved === 0) {
+      targetState = 'ready';
+      targetStatusText = `🎯 Goal: ${safeTarget} facts in ≤ ${label}`;
+    } else if (paceDelta >= 0.6) {
+      targetState = 'ahead';
+      targetStatusText = `🚀 Ahead of ${label} pace (+${paceDelta.toFixed(1)} facts)`;
+    } else if (paceDelta <= -0.6) {
+      targetState = 'behind';
+      targetStatusText = `🔥 ${Math.abs(paceDelta).toFixed(1)} behind ${label} pace`;
+    } else {
+      targetState = 'on-pace';
+      targetStatusText = `✨ Right on ${label} pace!`;
+    }
+
+    const livePacePerMin = elapsedSec >= 1 ? (safeSolved / (elapsedSec / 60)) : 0;
+    const safeBestTimeMs = Math.max(0, Number(bestTimeMs) || 0);
+    const derivedBestPace = safeBestTimeMs > 0
+      ? (safeTarget / (safeBestTimeMs / 60000))
+      : Math.max(0, Number(bestPacePerMin) || 0);
+    const ghostExpectedByNow = derivedBestPace > 0 ? (derivedBestPace / 60) * elapsedSec : 0;
+    const ghostDelta = safeSolved - ghostExpectedByNow;
+    const ghostPct = derivedBestPace > 0 ? Math.min(100, (ghostExpectedByNow / safeTarget) * 100) : 0;
+    const bestTimeStr = safeBestTimeMs > 0 ? formatDurationClock(Math.floor(safeBestTimeMs / 1000)) : '';
+
+    let ghostState;
+    let ghostStatusText;
+    if (derivedBestPace <= 0) {
+      ghostState = 'no-ghost';
+      ghostStatusText = '👻 Setting your first Personal Best Ghost!';
+    } else if (elapsedSec < 2 && safeSolved === 0) {
+      ghostState = 'ready';
+      ghostStatusText = bestTimeStr
+        ? `👻 Ghost Best: ${bestTimeStr} (${derivedBestPace.toFixed(1)}/min)`
+        : `👻 Ghost Pace: ${derivedBestPace.toFixed(1)}/min`;
+    } else if (ghostDelta >= 0.5) {
+      ghostState = 'ahead';
+      ghostStatusText = `⚡ Faster than Best! (${livePacePerMin.toFixed(1)} vs ${derivedBestPace.toFixed(1)}/min • +${ghostDelta.toFixed(1)})`;
+    } else if (ghostDelta <= -0.5) {
+      ghostState = 'behind';
+      ghostStatusText = `👻 Chasing Ghost (${livePacePerMin.toFixed(1)} vs ${derivedBestPace.toFixed(1)}/min • ${ghostDelta.toFixed(1)})`;
+    } else {
+      ghostState = 'even';
+      ghostStatusText = `🤝 Neck & neck with Best (${derivedBestPace.toFixed(1)}/min)!`;
+    }
+
+    return {
+      elapsedSec,
+      remainingMs,
+      formattedClock,
+      expectedByNow,
+      paceDelta,
+      youPct,
+      targetPct,
+      targetState,
+      targetStatusText,
+      livePacePerMin,
+      ghostExpectedByNow,
+      ghostDelta,
+      ghostPct,
+      ghostState,
+      ghostStatusText
+    };
+  }
+
   const clampedElapsedMs = Math.max(0, Math.min(totalMs, Number(elapsedMs) || 0));
   const elapsedSec = clampedElapsedMs / 1000;
   const remainingMs = Math.max(0, totalMs - clampedElapsedMs);
@@ -434,13 +553,122 @@ export function applySprintCompletion({
     gameSave.sprintStats = {};
   }
   const prevSprint = Object.assign(
-    { bestScore: 0, bestPacePerMin: 0, lastScore: 0, lastPacePerMin: 0, bestHundredMs: 0 },
+    { bestScore: 0, bestPacePerMin: 0, lastScore: 0, lastPacePerMin: 0, bestHundredMs: 0, bestTimeMs: 0, lastTimeMs: 0 },
     gameSave.sprintStats[modeId] || {}
   );
 
   const safeSolved = Math.max(0, Number(correctSolved) || 0);
   const safeAttempted = Math.max(safeSolved, Number(attempted) || 0);
   const safeDuration = Math.max(1, Number(durationSec) || 300);
+  if (gameDef && gameDef.sprintStyle === 'race-to-target') {
+    const modeMeta = getModeMeta(gameDef, modeId);
+    const targetFacts = (modeMeta && modeMeta.targetFacts) || gameDef.grandPrizeGoalFacts || 100;
+    const modeGoalSec = (modeMeta && modeMeta.durationSec) || safeDuration;
+    const safeElapsedMs = Math.max(1000, Number(elapsedMs) || safeDuration * 1000);
+    const completedSec = Math.floor(safeElapsedMs / 1000);
+    const pacePerMin = Math.round((safeSolved / (safeElapsedMs / 60000)) * 100) / 100;
+    const completedTarget = safeSolved >= targetFacts;
+    const prevBestTimeMs = prevSprint.bestTimeMs || 0;
+    const isNewBestTime = completedTarget && (prevBestTimeMs === 0 || safeElapsedMs < prevBestTimeMs);
+    const isNewBestScore = safeSolved > prevSprint.bestScore;
+    const isNewBestPace = pacePerMin > prevSprint.bestPacePerMin && safeSolved > 0;
+
+    const milestoneModeId = gameDef.milestoneModeId || gameDef.grandPrizeModeId || 'mix';
+    const nextBestTimeMs = completedTarget
+      ? (prevBestTimeMs > 0 ? Math.min(prevBestTimeMs, safeElapsedMs) : safeElapsedMs)
+      : prevBestTimeMs;
+
+    gameSave.sprintStats[modeId] = {
+      bestScore: Math.max(prevSprint.bestScore, safeSolved),
+      bestPacePerMin: Math.max(prevSprint.bestPacePerMin, pacePerMin),
+      lastScore: safeSolved,
+      lastPacePerMin: pacePerMin,
+      bestHundredMs: (modeId === milestoneModeId && completedTarget)
+        ? (prevSprint.bestHundredMs > 0 ? Math.min(prevSprint.bestHundredMs, safeElapsedMs) : safeElapsedMs)
+        : prevSprint.bestHundredMs,
+      bestTimeMs: nextBestTimeMs,
+      lastTimeMs: safeElapsedMs
+    };
+
+    const starterIds = new Set(getStarterUnlockedIds(gameDef));
+    const pendingUnlocks = [];
+    if (modeId === milestoneModeId && completedTarget) {
+      const ordered = (gameDef.companions || [])
+        .slice()
+        .sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0));
+      ordered.forEach(c => {
+        if (starterIds.has(c.id) || isCompanionUnlocked(gameSave, c.id)) return;
+        const qualifiesFirst = Boolean(c.unlockOnFirstCompletion);
+        const qualifiesTime = typeof c.unlockTimeSec === 'number' && completedSec <= c.unlockTimeSec;
+        if (qualifiesFirst || qualifiesTime) {
+          gameSave.unlockedDragons.push(c.id);
+          pendingUnlocks.push(c);
+        }
+      });
+    }
+
+    let starsEarned = completedTarget ? 3 : 1;
+    const breakdown = [
+      {
+        label: `⏱️ Completed ${targetFacts}-Fact Race (${formatDurationClock(completedSec)})`,
+        val: `+${starsEarned} ⭐`
+      }
+    ];
+    if (completedTarget && completedSec <= modeGoalSec) {
+      starsEarned += 1;
+      breakdown.push({
+        label: `🎯 Beat Target Goal (≤ ${formatDurationClock(modeGoalSec)}!)`,
+        val: '+1 ⭐'
+      });
+    }
+    if (isNewBestTime) {
+      starsEarned += 1;
+      breakdown.push({
+        label: '⚡ New Personal Best Time!',
+        val: '+1 ⭐'
+      });
+    }
+    if (pendingUnlocks.length > 0) {
+      starsEarned += 2;
+      breakdown.push({
+        label: gameDef.mixBonusLabel || '⚔️ New Speed Milestone Unlocked!',
+        val: '+2 ⭐'
+      });
+    }
+
+    gameSave.stars += starsEarned;
+    gameSave.totalSolved += safeSolved;
+    gameSave.modeStarsEarned[modeId] = (gameSave.modeStarsEarned[modeId] || 0) + starsEarned;
+
+    const prevMode = gameSave.modeStats[modeId] || {
+      rounds: 0,
+      bestFirstTry: 0,
+      totalFirstTry: 0,
+      totalQuestions: 0,
+      lastPlayedAt: 0
+    };
+    prevMode.rounds += 1;
+    prevMode.bestFirstTry = Math.max(prevMode.bestFirstTry, safeSolved);
+    prevMode.totalFirstTry += safeSolved;
+    prevMode.totalQuestions += safeAttempted;
+    prevMode.lastPlayedAt = now;
+    gameSave.modeStats[modeId] = prevMode;
+
+    return {
+      starsEarned,
+      breakdown,
+      pendingUnlocks,
+      pacePerMin,
+      completedSec,
+      prevBestScore: prevSprint.bestScore,
+      prevBestPacePerMin: prevSprint.bestPacePerMin,
+      prevBestTimeMs,
+      isNewBestScore,
+      isNewBestPace,
+      isNewBestTime
+    };
+  }
+
   const safeElapsedMs = Math.max(0, Number(elapsedMs) || 0);
   const safeHundredthMs = Math.max(0, Number(hundredthFactMs) || 0);
   const effectiveDurationSec = safeElapsedMs > 0 ? Math.max(1, safeElapsedMs / 1000) : safeDuration;
@@ -462,7 +690,9 @@ export function applySprintCompletion({
     lastPacePerMin: pacePerMin,
     bestHundredMs: completionMs > 0
       ? (prevSprint.bestHundredMs > 0 ? Math.min(prevSprint.bestHundredMs, completionMs) : completionMs)
-      : prevSprint.bestHundredMs
+      : prevSprint.bestHundredMs,
+    bestTimeMs: prevSprint.bestTimeMs || 0,
+    lastTimeMs: prevSprint.lastTimeMs || 0
   };
 
   let starsEarned = safeSolved >= 1 ? 3 : 1;

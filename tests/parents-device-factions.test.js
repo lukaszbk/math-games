@@ -9,6 +9,7 @@ import { SUPERKITTIES_SHAPES_GAME } from '../src/games/superkitties-shapes/index
 import { MEOW_TRAINING_GAME } from '../src/games/meow-training/index.js';
 import { LEFTOVERS_ANYONE_GAME } from '../src/games/leftovers-anyone/index.js';
 import { ADDITION_SUBTRACTION_GAME } from '../src/games/addition-subtraction/index.js';
+import { ADDITION_SUBTRACTION_FACTS_GAME } from '../src/games/addition-subtraction-facts/index.js';
 import { HUNDREDS_CHART_GAME } from '../src/games/hundreds-chart/index.js';
 import {
   DEVICE_SETTINGS_KEY,
@@ -155,7 +156,7 @@ test('Device settings normalize, persist, toggle packs, and remain isolated from
   assert.deepEqual(loadDeviceSettings(GAMES, storage), { version: 1, disabledGameIds: ['money-match'] });
 });
 
-test('Faction parsing and extraction covers all 8 games including hybrids, Multiplication Facts, Shape Perimeter Area, Meow Training, and Leftovers Anyone!', () => {
+test('Faction parsing and extraction covers all 9 games including hybrids, Multiplication Facts, Addition & Subtraction Facts, Shape Perimeter Area, Meow Training, and Leftovers Anyone!', () => {
   assert.deepEqual(parseCompanionFactions('MudWing'), ['MudWing']);
   assert.deepEqual(parseCompanionFactions('NightWing • IceWing'), ['NightWing', 'IceWing']);
   assert.deepEqual(parseCompanionFactions('Robots & Tech'), ['Robots & Tech']);
@@ -204,6 +205,7 @@ test('Faction parsing and extraction covers all 8 games including hybrids, Multi
   assert.equal(filterCompanionsByFaction(LEFTOVERS_ANYONE_GAME.companions, 'All').length, 22);
   assert.ok(filterCompanionsByFaction(LEFTOVERS_ANYONE_GAME.companions, 'MudWing').some(c => c.id === '01_clay'));
   assert.equal(filterCompanionsByFaction(ADDITION_SUBTRACTION_GAME.companions, 'Robots & Tech').length, 4);
+  assert.equal(filterCompanionsByFaction(ADDITION_SUBTRACTION_FACTS_GAME.companions, 'Prime Evils').length, 3);
   assert.equal(filterCompanionsByFaction(HUNDREDS_CHART_GAME.companions, 'Supa Cops').length, 4);
 });
 
@@ -244,6 +246,7 @@ test('renderArcadeView hides disabled game packs and shows empty-state card when
   renderArcadeView({ container, familyState: family, games: GAMES, deviceSettings: allGrade3Disabled });
   assert.equal(container.innerHTML.includes('arcade-empty-card'), false);
   assert.ok(container.innerHTML.includes('data-game-id="addition-subtraction"'));
+  assert.ok(container.innerHTML.includes('data-game-id="addition-subtraction-facts"'));
   assert.ok(container.innerHTML.includes('data-game-id="hundreds-chart"'));
 });
 
@@ -288,7 +291,7 @@ test('Parent controller manages per-device game packs, blocks disabled mode laun
   assert.ok(container.innerHTML.includes('id="parent-device-packs"'));
   assert.ok(container.innerHTML.includes('6 / 6 Enabled'));
   assert.ok(container.innerHTML.includes('6/6 on'));
-  assert.ok(container.innerHTML.includes('2/2 on'));
+  assert.ok(container.innerHTML.includes('3/3 on'));
   assert.ok(container.innerHTML.includes('id="parent-faction-filters"'));
   assert.ok(container.innerHTML.includes('class="pack-switch-btn is-on"'));
   assert.equal((container.innerHTML.match(/class="parent-profile-menu"/g) || []).length, 1);
@@ -350,29 +353,31 @@ test('Parent controller manages per-device game packs, blocks disabled mode laun
 
   // Switch to grade1 while grade3 pack is disabled -> shows only grade1 packs + cross-profile Enable All Arcade Packs button
   controller.handleAction(makeActionEl('parent-select-profile', { profileId: 'grade1' }), rerender);
-  assert.ok(container.innerHTML.includes('2 / 2 Enabled'));
+  assert.ok(container.innerHTML.includes('3 / 3 Enabled'));
   assert.ok(container.innerHTML.includes('btn-parent-pack-addition-subtraction'));
+  assert.ok(container.innerHTML.includes('btn-parent-pack-addition-subtraction-facts'));
   assert.ok(container.innerHTML.includes('btn-parent-pack-hundreds-chart'));
   assert.equal(container.innerHTML.includes('btn-parent-pack-factors-and-multiples'), false);
   assert.equal(container.innerHTML.includes('id="btn-parent-enable-profile-packs"'), false);
   assert.ok(container.innerHTML.includes('id="btn-parent-enable-all-packs"'));
-  assert.ok(container.innerHTML.includes('Enable All Arcade Packs (7/8)'));
+  assert.ok(container.innerHTML.includes('Enable All Arcade Packs (8/9)'));
 
   // Disable one grade1 pack, then re-enable only grade1 packs -> grade3 pack remains disabled
   controller.handleAction(makeActionEl('parent-toggle-game-pack', { gameId: 'addition-subtraction' }), rerender);
   assert.equal(deviceSaves, 2);
-  assert.ok(container.innerHTML.includes('1 / 2 Enabled'));
-  assert.ok(container.innerHTML.includes('1/2 on'));
+  assert.ok(container.innerHTML.includes('2 / 3 Enabled'));
+  assert.ok(container.innerHTML.includes('2/3 on'));
   assert.ok(container.innerHTML.includes('id="btn-parent-enable-profile-packs"'));
-  assert.ok(container.innerHTML.includes('Enable All Arcade Packs (6/8)'));
+  assert.ok(container.innerHTML.includes('Enable All Arcade Packs (7/9)'));
 
   controller.handleAction(makeActionEl('parent-enable-profile-packs'), rerender);
   assert.equal(deviceSaves, 3);
   assert.equal(isGamePackEnabled(deviceSettings, 'addition-subtraction'), true);
+  assert.equal(isGamePackEnabled(deviceSettings, 'addition-subtraction-facts'), true);
   assert.equal(isGamePackEnabled(deviceSettings, 'hundreds-chart'), true);
   assert.equal(isGamePackEnabled(deviceSettings, 'factors-and-multiples'), false);
-  assert.ok(container.innerHTML.includes('2 / 2 Enabled'));
-  assert.ok(container.innerHTML.includes('Enable All Arcade Packs (7/8)'));
+  assert.ok(container.innerHTML.includes('3 / 3 Enabled'));
+  assert.ok(container.innerHTML.includes('Enable All Arcade Packs (8/9)'));
 
   // Enable all Arcade packs across all profiles, then switch back to grade3
   controller.handleAction(makeActionEl('parent-enable-all-packs'), rerender);

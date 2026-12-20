@@ -350,6 +350,24 @@
   border-bottom-color: #92400E;
 }
 
+.arcade-game-card[data-card-theme="sanctuary"] {
+  border-color: #DC2626;
+}
+
+.arcade-game-card[data-card-theme="sanctuary"]:hover {
+  border-color: #991B1B;
+}
+
+.arcade-game-card[data-card-theme="sanctuary"] .arcade-buddy-thumb {
+  border-color: #D97706;
+  background: #FEF2F2;
+}
+
+.arcade-game-card[data-card-theme="sanctuary"] .arcade-play-cta {
+  background: linear-gradient(135deg, #991B1B 0%, #B91C1C 60%, #DC2626 100%);
+  border-bottom-color: #7F1D1D;
+}
+
 .arcade-empty-card {
   background: var(--bg-card);
   border: 2px dashed var(--border-strong);

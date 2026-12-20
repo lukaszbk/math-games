@@ -15,6 +15,7 @@ import {
 } from '../storage.js';
 import {
   filterCompanionsByFaction,
+  formatDurationClock,
   formatSprintTimeMs,
   getCompanionFactions,
   getModeCompanions,
@@ -172,14 +173,18 @@ export function createParentsController({
     });
 
     const isTimedSprint = gameDef.gameType === 'timed-sprint';
+    const isRaceSprint = isTimedSprint && gameDef.sprintStyle === 'race-to-target';
     const sprintStats = gameSave.sprintStats || {};
     const grandModeId = gameDef.grandPrizeModeId || 'mix';
     const grandGoal = gameDef.grandPrizeGoalFacts || 100;
-    const grandSprint = sprintStats[grandModeId] || { bestScore: 0, bestPacePerMin: 0, bestHundredMs: 0 };
+    const grandSprint = sprintStats[grandModeId] || { bestScore: 0, bestPacePerMin: 0, bestHundredMs: 0, bestTimeMs: 0 };
     const best5m = grandSprint.bestScore || 0;
     const best5mPace = grandSprint.bestPacePerMin || 0;
     const bestHundredMs = grandSprint.bestHundredMs || 0;
     const hasMultiMilestones = isTimedSprint && getSprintMilestones(gameDef).length > 1;
+    const bestRaceTimeStr = grandSprint.bestTimeMs > 0
+      ? formatDurationClock(Math.floor(grandSprint.bestTimeMs / 1000))
+      : '—';
     const prizeUnlocked = gameDef.grandPrizeId ? isCompanionUnlocked(gameSave, gameDef.grandPrizeId) : false;
 
     const overallAcc = totalQuestions > 0 ? Math.round((totalFirstTry / totalQuestions) * 100) + '%' : '—';
@@ -284,7 +289,14 @@ export function createParentsController({
 
       let bestCell;
       let compCell;
-      if (isTimedSprint) {
+      if (isRaceSprint) {
+        const sp = sprintStats[x.meta.id] || { bestScore: 0, bestPacePerMin: 0, bestTimeMs: 0 };
+        const bestSec = sp.bestTimeMs > 0 ? Math.floor(sp.bestTimeMs / 1000) : 0;
+        bestCell = bestSec > 0 ? `Best: ${formatDurationClock(bestSec)} (${sp.bestPacePerMin.toFixed(1)}/m)` : 'Best: —';
+        compCell = x.meta.id === grandModeId
+          ? `${gameDef.companionEmoji} ${unlockedCount}/${gameDef.companions.length} ${escapeHtml(gameDef.companionNounPlural)}`
+          : '🎯 Speed Training';
+      } else if (isTimedSprint) {
         const sp = sprintStats[x.meta.id] || { bestScore: 0, bestPacePerMin: 0 };
         bestCell = rounds > 0 ? `Best: ${sp.bestScore} (${sp.bestPacePerMin.toFixed(1)}/m)` : 'Best: —';
         compCell = x.meta.id === grandModeId
@@ -599,7 +611,24 @@ export function createParentsController({
           ` : ''}
 
           <div class="parents-kpi-grid">
-            ${isTimedSprint ? `
+            ${isRaceSprint ? `
+              <div class="parents-kpi-card">
+                <div class="parents-kpi-label">Facts Solved</div>
+                <div class="parents-kpi-val">${gameSave.totalSolved}</div>
+              </div>
+              <div class="parents-kpi-card">
+                <div class="parents-kpi-label">First-Try Accuracy</div>
+                <div class="parents-kpi-val">${overallAcc}</div>
+              </div>
+              <div class="parents-kpi-card">
+                <div class="parents-kpi-label">Best 100-Fact Time</div>
+                <div class="parents-kpi-val">${bestRaceTimeStr}</div>
+              </div>
+              <div class="parents-kpi-card">
+                <div class="parents-kpi-label">${escapeHtml(gameDef.companionNounPlural)} Unlocked</div>
+                <div class="parents-kpi-val">${unlockedCount} / ${gameDef.companions.length}</div>
+              </div>
+            ` : isTimedSprint ? `
               <div class="parents-kpi-card">
                 <div class="parents-kpi-label">Facts Solved</div>
                 <div class="parents-kpi-val">${gameSave.totalSolved}</div>
