@@ -313,6 +313,50 @@ export function getNextSprintMilestone(gameSave, gameDef) {
   return getSprintMilestones(gameDef).find(c => !isCompanionUnlocked(gameSave, c.id)) || null;
 }
 
+export function formatBountyCents(cents) {
+  const safe = Math.max(0, Math.round(Number(cents) || 0));
+  return `$${(safe / 100).toFixed(2)}`;
+}
+
+export function getSavingsBountySummary(gameSave, gameDef) {
+  const ordered = (gameDef && Array.isArray(gameDef.companions) ? gameDef.companions : [])
+    .slice()
+    .sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0));
+
+  let runningCents = 0;
+  const checkpoints = ordered
+    .filter(c => typeof c.rewardCents === 'number' && c.rewardCents > 0)
+    .map(c => {
+      runningCents += c.rewardCents;
+      return {
+        companion: c,
+        rewardCents: c.rewardCents,
+        unlocked: isCompanionUnlocked(gameSave, c.id),
+        cumulativeCents: runningCents
+      };
+    });
+
+  const totalCents = runningCents;
+  const earnedCents = checkpoints.reduce((sum, item) => sum + (item.unlocked ? item.rewardCents : 0), 0);
+  const remainingCents = Math.max(0, totalCents - earnedCents);
+  const earnedCount = checkpoints.filter(item => item.unlocked).length;
+  const totalCount = checkpoints.length;
+  const progressPct = totalCents > 0 ? Math.min(100, Math.round((earnedCents / totalCents) * 100)) : 0;
+  const nextCheckpoint = checkpoints.find(item => !item.unlocked) || null;
+
+  return {
+    hasBounties: totalCount > 0,
+    checkpoints,
+    totalCents,
+    earnedCents,
+    remainingCents,
+    earnedCount,
+    totalCount,
+    progressPct,
+    nextCheckpoint
+  };
+}
+
 export function getNextTimeMilestone(gameSave, gameDef) {
   if (!gameDef || gameDef.sprintStyle !== 'race-to-target') return null;
   const starterIds = new Set(getStarterUnlockedIds(gameDef));

@@ -1,5 +1,6 @@
 import { escapeHtml } from '../dom.js';
 import {
+  formatBountyCents,
   formatDurationClock,
   formatSprintTimeMs,
   getActiveBuddy,
@@ -9,6 +10,7 @@ import {
   getNextSequentialPrize,
   getNextSprintMilestone,
   getNextTimeMilestone,
+  getSavingsBountySummary,
   getSprintMilestones,
   getTrainableCompanions,
   getUnlockedCompanions,
@@ -43,6 +45,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
   const prizeUnlocked = gameDef.grandPrizeId ? isCompanionUnlocked(gameSave, gameDef.grandPrizeId) : false;
   const prizeComp = gameDef.companions.find(c => c.id === gameDef.grandPrizeId) || gameDef.companions[gameDef.companions.length - 1];
   const nextTimeMilestone = isRaceSprint ? getNextTimeMilestone(gameSave, gameDef) : null;
+  const bountySummary = getSavingsBountySummary(gameSave, gameDef);
 
   const nextSequential = isSequential ? getNextSequentialPrize(gameSave, gameDef) : null;
   const seqBank = isSequential ? (gameSave.trainingBank || 0) : 0;
@@ -67,7 +70,10 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
     }
     peekImg = nextTimeMilestone ? nextTimeMilestone.image : prizeComp.image;
     peekAllUnlocked = !nextTimeMilestone;
-    rightStatHTML = `<span class="unlock-count-label">${gameDef.companionEmoji} <span id="stat-unlocked-count">${unlocked.length}</span> / <span id="stat-total-dragons">${gameDef.companions.length}</span> ${escapeHtml(gameDef.companionNounPlural)} • ⏱️ Best: ${bestMixTimeStr}</span>`;
+    const bountyHeaderSuffix = bountySummary.hasBounties
+      ? ` • 🏦 ${formatBountyCents(bountySummary.earnedCents)}/${formatBountyCents(bountySummary.totalCents)}`
+      : '';
+    rightStatHTML = `<span class="unlock-count-label">${gameDef.companionEmoji} <span id="stat-unlocked-count">${unlocked.length}</span> / <span id="stat-total-dragons">${gameDef.companions.length}</span> ${escapeHtml(gameDef.companionNounPlural)} • ⏱️ Best: ${bestMixTimeStr}${bountyHeaderSuffix}</span>`;
   } else if (isTimedSprint && hasMultiMilestones) {
     if (best5m < grandGoal && nextMilestone && nextMilestone.id === gameDef.grandPrizeId) {
       progressPct = Math.min(100, Math.round((best5m / grandGoal) * 100));
@@ -328,6 +334,9 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
           <div class="dragon-badges-row">
             <span class="tribe-pill">${escapeHtml(c.tribe)}</span>
             <span class="quest-pill">⏱️ ${escapeHtml(milestoneTag)}</span>
+            ${typeof c.rewardCents === 'number' && c.rewardCents > 0
+              ? `<span class="bounty-coin-pill">💰 +${formatBountyCents(c.rewardCents)} Savings</span>`
+              : ''}
           </div>
           <h3 class="dragon-name">???</h3>
           <p class="dragon-bio">${lockedBio}</p>
@@ -415,9 +424,13 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
   const colossalSectionHTML = colossalCompanions.map(c => {
     const isUnl = isCompanionUnlocked(gameSave, c.id);
     const isBuddy = gameSave.activeBuddyId === c.id && isUnl;
-    const loreChipsHTML = Array.isArray(c.loreBadges)
+    const baseLoreChipsHTML = Array.isArray(c.loreBadges)
       ? c.loreBadges.map(b => `<span class="colossal-lore-chip">${escapeHtml(b)}</span>`).join('')
       : `<span class="colossal-lore-chip">${escapeHtml(c.tribe)}</span>`;
+    const colossalBountyChipHTML = (typeof c.rewardCents === 'number' && c.rewardCents > 0)
+      ? `<span class="colossal-lore-chip bounty-chip">${isUnl ? `💰 ${formatBountyCents(c.rewardCents)} Savings Earned!` : `💰 +${formatBountyCents(c.rewardCents)} Savings Grand Prize`}</span>`
+      : '';
+    const loreChipsHTML = `${baseLoreChipsHTML}${colossalBountyChipHTML}`;
     const pct5m = isRaceSprint
       ? Math.min(100, Math.round((unlocked.length / gameDef.companions.length) * 100))
       : Math.min(100, Math.round((best5m / grandGoal) * 100));
@@ -584,6 +597,9 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
             ${isRaceSprint && c.milestoneLabel
               ? `<span class="quest-pill">⏱️ ${escapeHtml(c.milestoneLabel)}</span>`
               : secondBadgeHTML}
+            ${isRaceSprint && typeof c.rewardCents === 'number' && c.rewardCents > 0
+              ? `<span class="bounty-coin-pill earned">💰 ${formatBountyCents(c.rewardCents)} Earned</span>`
+              : ''}
           </div>
           <h3 class="dragon-name">${escapeHtml(c.name)}</h3>
           <p class="dragon-bio">${escapeHtml(c.bio)}</p>
@@ -652,6 +668,9 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
           <div class="dragon-badges-row">
             <span class="tribe-pill">${escapeHtml(c.tribe)}</span>
             <span class="quest-pill">⏱️ ${escapeHtml(milestoneTag)}</span>
+            ${typeof c.rewardCents === 'number' && c.rewardCents > 0
+              ? `<span class="bounty-coin-pill">💰 +${formatBountyCents(c.rewardCents)} Savings</span>`
+              : ''}
           </div>
           <h3 class="dragon-name">???</h3>
           <p class="dragon-bio">${lockedBio}</p>
@@ -780,6 +799,8 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
           <div id="mix-dragon-progress" class="mix-dragon-progress">${mixProgHTML}</div>
         </div>
       </div>
+
+      ${typeof gameDef.renderPlayOverviewHTML === 'function' ? gameDef.renderPlayOverviewHTML(gameSave, gameDef) : ''}
 
       <div id="modes-grid" class="modes-grid">
         ${modeCardsHTML}

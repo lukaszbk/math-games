@@ -10,7 +10,8 @@ export const GUIDE_HTML = `
         • 🏁 <strong>1st Clear (Any Time)</strong>: Unlocks the <strong>Fallen</strong>!<br/>
         • 🌱 <strong>Early Milestones (18:00 → 10:00)</strong>: 18:00 (<strong>Amazon</strong>) → 16:00 → 14:30 → 13:00 → 11:30 → <strong>10:00 (Andariel, 10/min)</strong>!<br/>
         • ⚡ <strong>Fluency Milestones (9:15 → 6:00)</strong>: 9:15 → 8:30 → <strong>8:00 (Duriel)</strong> → 7:30 → 7:00 → 6:30 → <strong>6:00 (Mephisto)</strong>!<br/>
-        • 🔥 <strong>Final 15-Second Sprint (5:45 → 4:30)</strong>: 5:45 → 5:30 → <strong>5:15 (Cow King)</strong> → <strong>5:00 (Tyrael, 20/min)</strong> → <strong>4:45 (Baal)</strong> → <strong>4:30 (Colossal Diablo)</strong>!
+        • 🔥 <strong>Final 15-Second Sprint (5:45 → 4:30)</strong>: 5:45 → 5:30 → <strong>5:15 (Cow King)</strong> → <strong>5:00 (Tyrael, 20/min)</strong> → <strong>4:45 (Baal)</strong> → <strong>4:30 (Colossal Diablo)</strong>!<br/>
+        • 🏦 <strong>$10.00 Savings Jar Checkpoints</strong>: 18:00 (<strong>+$0.50</strong>) • 14:30 (<strong>+$0.50</strong>) • 10:00 (<strong>+$1.00</strong>) • 8:00 (<strong>+$1.50</strong>) • 6:00 (<strong>+$1.50</strong>) • 5:00 (<strong>+$2.00</strong>) • 4:30 (<strong>+$3.00</strong>)!
       </div>
     </article>
 

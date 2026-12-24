@@ -5,6 +5,7 @@ import {
   applyRoundCompletion,
   applySprintCompletion,
   computeSprintPaceTelemetry,
+  formatBountyCents,
   formatDurationClock,
   formatSprintTimeMs,
   getActiveBuddy,
@@ -15,6 +16,7 @@ import {
   getNextSprintMilestone,
   getNextTimeMilestone,
   getRaceTargetDurationSec,
+  getSavingsBountySummary,
   getSprintMilestones,
   getUnlockedCompanions,
   isCompanionUnlocked,
@@ -757,9 +759,22 @@ export function createArenaController({
       const gift = companion.starterGiftId
         ? gameDef.companions.find(c => c.id === companion.starterGiftId)
         : null;
+      const hasSavingsBonus = typeof companion.rewardCents === 'number' && companion.rewardCents > 0;
+      const bounty = hasSavingsBonus ? getSavingsBountySummary(gameSave, gameDef) : null;
+      const savingsBonusText = hasSavingsBonus && bounty
+        ? `💰 Savings Bonus Earned: +${formatBountyCents(companion.rewardCents)}! (${formatBountyCents(bounty.earnedCents)} / ${formatBountyCents(bounty.totalCents)} total)`
+        : '';
       if (allDone) {
         extraBanner.className = 'unlock-extra-banner is-victory';
-        extraBanner.textContent = `👑 ${gameDef.victoryBannerText} 👑`;
+        extraBanner.textContent = savingsBonusText
+          ? `${savingsBonusText} • 👑 ${gameDef.victoryBannerText} 👑`
+          : `👑 ${gameDef.victoryBannerText} 👑`;
+      } else if (savingsBonusText && isRaceSprint && pendingUnlocks.length > 1) {
+        extraBanner.className = 'unlock-extra-banner is-victory';
+        extraBanner.textContent = `${savingsBonusText} • ⚔️ ${pendingUnlocks.length - 1} more ${pendingUnlocks.length - 1 === 1 ? 'legend' : 'legends'} next!`;
+      } else if (savingsBonusText) {
+        extraBanner.className = 'unlock-extra-banner is-victory';
+        extraBanner.textContent = savingsBonusText;
       } else if (isRaceSprint && pendingUnlocks.length > 1) {
         extraBanner.className = 'unlock-extra-banner';
         extraBanner.textContent = `⚔️ ${pendingUnlocks.length - 1} more speed-milestone ${pendingUnlocks.length - 1 === 1 ? 'legend' : 'legends'} waiting next!`;
@@ -884,9 +899,23 @@ export function createArenaController({
         { label: '👻 Personal Best Ghost', val: ghostCompareText }
       ];
 
+      const bounty = getSavingsBountySummary(gameSave, gameDef);
+      const runBountyCents = pendingUnlocks.reduce((sum, c) => sum + (c.rewardCents || 0), 0);
+      const bountyRows = [];
+      if (runBountyCents > 0) {
+        bountyRows.push(`<div class="breakdown-row"><span>💰 Savings Account Bonus Earned!</span><span style="color:#B45309; font-weight:900;">+${formatBountyCents(runBountyCents)}</span></div>`);
+      }
+      if (bounty.hasBounties) {
+        const nextBountySuffix = bounty.nextCheckpoint
+          ? ` (Next: +${formatBountyCents(bounty.nextCheckpoint.rewardCents)} at ≤ ${formatDurationClock(bounty.nextCheckpoint.companion.unlockTimeSec)})`
+          : ' (All Earned! 👑)';
+        bountyRows.push(`<div class="breakdown-row"><span>🏦 Savings Jar Progress</span><span style="color:#047857; font-weight:800;">${formatBountyCents(bounty.earnedCents)} / ${formatBountyCents(bounty.totalCents)}${nextBountySuffix}</span></div>`);
+      }
+
       document.getElementById('results-breakdown').innerHTML = [
         ...summaryRows.map(r => `<div class="breakdown-row"><span>${r.label}</span><span style="color:var(--jade-700);">${r.val}</span></div>`),
         ...completion.breakdown.map(b => `<div class="breakdown-row"><span>${b.label}</span><span style="color:var(--gold-700);">${b.val}</span></div>`),
+        ...bountyRows,
         `<div class="breakdown-row" style="border-top:1px solid var(--border-warm); padding-top:6px; margin-top:4px;">
           <span>Total Stars Collected</span>
           <span style="color:var(--jade-700);">⭐ ${gameSave.stars} Stars</span>

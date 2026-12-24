@@ -15,8 +15,10 @@ import {
 import {
   applySprintCompletion,
   computeSprintPaceTelemetry,
+  formatBountyCents,
   getNextTimeMilestone,
-  getRaceTargetDurationSec
+  getRaceTargetDurationSec,
+  getSavingsBountySummary
 } from '../src/shared/progression.js';
 import {
   createDefaultFamilyState,
@@ -82,6 +84,27 @@ test('Addition & Subtraction Facts is registered in grade1 with 21 Diablo II por
     sub_20: 270,
     stretch_30: 300
   });
+
+  // Verify exact Option B savings checkpoints summing to $10.00 (1000 cents)
+  const expectedBounties = {
+    '03_amazon': 50,
+    '05_charsi': 50,
+    '08_andariel': 100,
+    '11_duriel': 150,
+    '15_mephisto': 150,
+    '19_tyrael': 200,
+    '21_diablo': 300
+  };
+  const actualBounties = Object.fromEntries(
+    comps.filter(c => typeof c.rewardCents === 'number' && c.rewardCents > 0).map(c => [c.id, c.rewardCents])
+  );
+  assert.deepEqual(actualBounties, expectedBounties);
+  const totalBountyCents = Object.values(actualBounties).reduce((s, n) => s + n, 0);
+  assert.equal(totalBountyCents, 1000);
+  assert.equal(formatBountyCents(0), '$0.00');
+  assert.equal(formatBountyCents(50), '$0.50');
+  assert.equal(formatBountyCents(150), '$1.50');
+  assert.equal(formatBountyCents(totalBountyCents), '$10.00');
 
   const diablo = comps[20];
   assert.equal(diablo.id, '21_diablo');
@@ -264,6 +287,16 @@ test('tapered milestone progression unlocks cleanly, ratchets target time, isola
     1080
   );
 
+  const initialBounty = getSavingsBountySummary(save, ADDITION_SUBTRACTION_FACTS_GAME);
+  assert.equal(initialBounty.hasBounties, true);
+  assert.equal(initialBounty.earnedCents, 0);
+  assert.equal(initialBounty.totalCents, 1000);
+  assert.equal(initialBounty.remainingCents, 1000);
+  assert.equal(initialBounty.earnedCount, 0);
+  assert.equal(initialBounty.totalCount, 7);
+  assert.equal(initialBounty.progressPct, 0);
+  assert.equal(initialBounty.nextCheckpoint.companion.id, '03_amazon');
+
   // Next run at 14:25 (865s) unlocks 03_amazon (18:00), 04_skeleton_warrior (16:00), 05_charsi (14:30)
   // and ratchets next target pace to 13:00 (06_blood_raven = 780s)
   const run2 = applySprintCompletion({
@@ -284,6 +317,12 @@ test('tapered milestone progression unlocks cleanly, ratchets target time, isola
     getRaceTargetDurationSec(save, ADDITION_SUBTRACTION_FACTS_GAME, ADDITION_SUBTRACTION_FACTS_GAME.mixMeta),
     780
   );
+  const midBounty = getSavingsBountySummary(save, ADDITION_SUBTRACTION_FACTS_GAME);
+  assert.equal(midBounty.earnedCents, 100);
+  assert.equal(midBounty.remainingCents, 900);
+  assert.equal(midBounty.earnedCount, 2);
+  assert.equal(midBounty.progressPct, 10);
+  assert.equal(midBounty.nextCheckpoint.companion.id, '08_andariel');
 
   // Grand Champion run at 4:30.6 (displayed 4:30 -> completedSec 270) unlocks all remaining legends through 21_diablo
   const run3 = applySprintCompletion({
@@ -304,6 +343,12 @@ test('tapered milestone progression unlocks cleanly, ratchets target time, isola
     getRaceTargetDurationSec(save, ADDITION_SUBTRACTION_FACTS_GAME, ADDITION_SUBTRACTION_FACTS_GAME.mixMeta),
     270
   );
+  const fullBounty = getSavingsBountySummary(save, ADDITION_SUBTRACTION_FACTS_GAME);
+  assert.equal(fullBounty.earnedCents, 1000);
+  assert.equal(fullBounty.remainingCents, 0);
+  assert.equal(fullBounty.earnedCount, 7);
+  assert.equal(fullBounty.progressPct, 100);
+  assert.equal(fullBounty.nextCheckpoint, null);
 
   // Backup round-trip preserves bestTimeMs, lastTimeMs, and all 21 unlocked legends
   const code = encodeBackupCode(family);
@@ -347,9 +392,18 @@ test('Arcade and Game Hub views render Addition & Subtraction Facts cleanly with
   assert.ok(hubEl.innerHTML.includes('≤ 6:00'));
   assert.ok(hubEl.innerHTML.includes('≤ 4:45'));
   assert.ok(hubEl.innerHTML.includes('18:00 → 4:45'));
+  assert.ok(hubEl.innerHTML.includes('savings-bounty-panel'));
+  assert.ok(hubEl.innerHTML.includes('<svg class="savings-jar-svg"'));
+  assert.ok(hubEl.innerHTML.includes('jar-clip-play'));
+  assert.ok(hubEl.innerHTML.includes('jar-clip-sanctuary'));
+  assert.ok(hubEl.innerHTML.includes('$0.00'));
+  assert.ok(hubEl.innerHTML.includes('$10.00'));
+  assert.ok(hubEl.innerHTML.includes('+$0.50'));
+  assert.ok(hubEl.innerHTML.includes('+$3.00'));
+  assert.ok(hubEl.innerHTML.includes('bounty-coin-pill'));
   assert.ok(hubEl.innerHTML.includes('card-mode-stretch_30'));
 
-  // Non-regression check for Multiplication Facts
+  // Non-regression check for Multiplication Facts (no savings jar rendered)
   const g3Save = getGameSave(family, 'grade3', MULTIPLICATION_FACTS_GAME);
   const multHubEl = { innerHTML: '' };
   renderGameHubShell({
@@ -363,4 +417,5 @@ test('Arcade and Game Hub views render Addition & Subtraction Facts cleanly with
   });
   assert.ok(multHubEl.innerHTML.includes('King Darkstalker'));
   assert.ok(multHubEl.innerHTML.includes('Solve 100+ Facts in ≤ 5:00'));
+  assert.ok(!multHubEl.innerHTML.includes('savings-bounty-panel'));
 });

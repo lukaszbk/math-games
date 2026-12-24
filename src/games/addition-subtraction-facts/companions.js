@@ -50,6 +50,7 @@ export const COMPANIONS = [
     unlockOnFirstCompletion: false,
     unlockTimeSec: 1080,
     milestoneLabel: '≤ 18:00',
+    rewardCents: 50,
     bio: 'Swift spear-and-javelin warrior of the Skovos Isles! Unlocked when you conquer the 100-Fact Challenge in 18:00 or less.',
     quotes: [
       'Under 18:00! Your answers strike as true as a lightning javelin!',
@@ -88,6 +89,7 @@ export const COMPANIONS = [
     unlockOnFirstCompletion: false,
     unlockTimeSec: 870,
     milestoneLabel: '≤ 14:30',
+    rewardCents: 50,
     bio: 'Warm-hearted master blacksmith of the Rogue Encampment who forges legendary gear with her mighty hammer and glowing anvil.',
     quotes: [
       'Hi there! Hammering 100 facts in 14:30 — now THAT is fine craftsmanship!',
@@ -145,6 +147,7 @@ export const COMPANIONS = [
     unlockOnFirstCompletion: false,
     unlockTimeSec: 600,
     milestoneLabel: '≤ 10:00',
+    rewardCents: 100,
     bio: 'Towering Act I boss of the Catacombs wrapped in emerald shadow magic! Defeating 10:00 (10 facts per minute!) proves you are ready to leave Act I behind.',
     quotes: [
       'Impossible! You cleared the Catacombs of 100 facts in 10:00 — 10 facts every minute!',
@@ -202,6 +205,7 @@ export const COMPANIONS = [
     unlockOnFirstCompletion: false,
     unlockTimeSec: 480,
     milestoneLabel: '≤ 8:00',
+    rewardCents: 150,
     bio: 'Massive frost-armored Act II titan guarding the ancient sandstone chamber of Tal Rasha’s Tomb with icy scythe-claws.',
     quotes: [
       'Looking for Baal? First you had to freeze the clock at 8:00 — well done!',
@@ -278,6 +282,7 @@ export const COMPANIONS = [
     unlockOnFirstCompletion: false,
     unlockTimeSec: 360,
     milestoneLabel: '≤ 6:00',
+    rewardCents: 150,
     bio: 'Ancient spectral Prime Evil hovering within the Durance of Hate! Breaking the iconic 6:00 mark (~17 facts/min) unlocks the first Prime Evil!',
     quotes: [
       'Six minutes flat — nearly 17 facts every single minute! Truly formidable speed!',
@@ -354,6 +359,7 @@ export const COMPANIONS = [
     unlockOnFirstCompletion: false,
     unlockTimeSec: 300,
     milestoneLabel: '≤ 5:00',
+    rewardCents: 200,
     bio: 'Majestic Archangel of Justice whose luminous wings of pure white-gold light illuminate the High Heavens and Sanctuary alike. Breaking 5:00 means 20 facts per minute — 3 seconds per fact!',
     quotes: [
       '5:00 flat — 20 facts per minute! Your brilliance shines as brightly as El’druin!',
@@ -392,6 +398,7 @@ export const COMPANIONS = [
     unlockOnFirstCompletion: false,
     unlockTimeSec: 270,
     milestoneLabel: '≤ 4:30',
+    rewardCents: 300,
     scaleLabel: 'Colossal Lord of Terror',
     loreBadges: [
       '🔥 Prime Evil',

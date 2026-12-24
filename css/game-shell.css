@@ -1109,3 +1109,280 @@ body[data-theme="wand"] .featured-mix-banner {
   border-color: #EF4444;
   box-shadow: 0 6px 20px rgba(239, 68, 68, 0.22);
 }
+
+/* ================= SAVINGS ACCOUNT TREASURE JAR & CHECKPOINTS ================= */
+.savings-bounty-panel {
+  background: linear-gradient(135deg, #2A0B0B 0%, #451010 52%, #5C1814 100%);
+  border: 2.5px solid var(--gold-500);
+  border-bottom-width: 5px;
+  border-radius: var(--radius-xl);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  color: #FFFBEB;
+  box-shadow: 0 14px 34px rgba(69, 10, 10, 0.26), inset 0 1px 0 rgba(254, 240, 138, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.savings-bounty-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 18px;
+  align-items: center;
+}
+
+.savings-jar-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.22) 0%, rgba(251, 191, 36, 0.04) 70%);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  border-radius: 18px;
+  padding: 6px 10px;
+}
+
+.savings-jar-svg {
+  display: block;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.32));
+}
+
+.savings-summary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.savings-kicker {
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #FDE047;
+  text-transform: uppercase;
+}
+
+.savings-balance-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.savings-earned-amount {
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #FEF08A;
+  text-shadow: 0 2px 10px rgba(245, 158, 11, 0.45);
+}
+
+.savings-total-cap {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #FDE68A;
+  opacity: 0.9;
+}
+
+.savings-remaining-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(254, 240, 138, 0.14);
+  border: 1px solid rgba(254, 240, 138, 0.38);
+  color: #FEF9C3;
+}
+
+.savings-remaining-pill.complete {
+  background: linear-gradient(135deg, #10B981, #059669);
+  border-color: #6EE7B7;
+  color: #FFFFFF;
+}
+
+.savings-meter-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(15, 6, 6, 0.55);
+  border: 1.5px solid rgba(251, 191, 36, 0.32);
+  overflow: hidden;
+}
+
+.savings-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B 0%, #FBBF24 55%, #34D399 100%);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+  transition: width 0.35s ease;
+}
+
+.savings-next-callout {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #FEF3C7;
+  font-weight: 600;
+}
+
+.savings-next-callout strong {
+  color: #FDE047;
+}
+
+.savings-shave-hint {
+  color: #FDBA74;
+}
+
+.savings-bounty-cta {
+  padding: 11px 18px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  background: linear-gradient(135deg, #F59E0B, #FBBF24);
+  border-bottom-color: #B45309;
+  color: #451A03;
+}
+
+.savings-bounty-cta:hover {
+  background: linear-gradient(135deg, #FBBF24, #FDE047);
+}
+
+.savings-roadmap {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.savings-step {
+  border-radius: 14px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(254, 240, 138, 0.22);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.savings-step.earned {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.32) 0%, rgba(6, 95, 70, 0.45) 100%);
+  border-color: #34D399;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.24);
+}
+
+.savings-step.is-next {
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.28) 0%, rgba(180, 83, 9, 0.38) 100%);
+  border-color: #FDE047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.32), 0 6px 16px rgba(245, 158, 11, 0.28);
+  transform: translateY(-2px);
+}
+
+.savings-step-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.savings-step-icon {
+  font-size: 0.92rem;
+}
+
+.savings-step-amount {
+  font-size: 0.98rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #FEF08A;
+}
+
+.savings-step.earned .savings-step-amount {
+  color: #A7F3D0;
+}
+
+.savings-step-time {
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+}
+
+.savings-step-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #FDE68A;
+  opacity: 0.92;
+}
+
+.savings-step-running {
+  font-size: 0.67rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.24);
+  color: #FED7AA;
+  margin-top: 2px;
+}
+
+.savings-step.earned .savings-step-running {
+  background: rgba(6, 78, 59, 0.55);
+  color: #D1FAE5;
+}
+
+.bounty-coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  background: #FEF3C7;
+  border: 1.5px solid #F59E0B;
+  color: #92400E;
+}
+
+.bounty-coin-pill.earned {
+  background: #D1FAE5;
+  border-color: #10B981;
+  color: #065F46;
+}
+
+.colossal-lore-chip.bounty-chip {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(251, 191, 36, 0.2));
+  border-color: #FDE047;
+  color: #FEF08A;
+}
+
+@media (max-width: 900px) {
+  .savings-roadmap {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .savings-bounty-top {
+    grid-template-columns: auto 1fr;
+  }
+  .savings-bounty-cta {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .savings-bounty-top {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .savings-jar-wrap {
+    margin: 0 auto;
+  }
+  .savings-balance-row {
+    justify-content: center;
+  }
+  .savings-roadmap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
