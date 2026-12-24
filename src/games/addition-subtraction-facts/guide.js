@@ -1,16 +1,16 @@
 export const GUIDE_TITLE = '📜 Horadric Speed-Math Scroll';
-export const GUIDE_SUBTITLE = 'Fast mental strategies to beat 6:00 on 100 facts and unlock every 5-second Diablo II legend down to 4:30!';
+export const GUIDE_SUBTITLE = 'Fast mental strategies to climb the 100-fact speed ladder from 18:00 all the way down to 4:30!';
 
 export const GUIDE_HTML = `
   <div class="guide-grid">
     <article class="guide-card">
-      <h3>⚔️ The 100-Fact Timed Challenge &amp; 5-Second Ladder</h3>
-      <p style="margin:0; font-size:0.9rem; color:var(--ink-700);">Finish all <strong>100 addition &amp; subtraction facts within 20</strong> as fast as you can! Every 5 seconds faster unlocks a new Diablo II legend:</p>
+      <h3>⚔️ The 100-Fact Timed Challenge &amp; Speed Ladder</h3>
+      <p style="margin:0; font-size:0.9rem; color:var(--ink-700);">Finish all <strong>100 addition &amp; subtraction facts within 20</strong> as fast as you can! Unlock new Diablo II legends as your pace grows:</p>
       <div class="guide-example-box">
         • 🏁 <strong>1st Clear (Any Time)</strong>: Unlocks the <strong>Fallen</strong>!<br/>
-        • 🎯 <strong>Primary Goal (≤ 6:00)</strong>: ~17 facts/min (3.6s/fact) unlocks the <strong>Amazon</strong>.<br/>
-        • ⏱️ <strong>Every 5 Seconds Faster</strong>: 5:55 → 5:50 → … → 5:00 (<strong>Mephisto</strong>) → 4:45 (<strong>Cow King</strong>) → 4:35 (<strong>Baal</strong>)!<br/>
-        • 👑 <strong>Grand Champion (≤ 4:30)</strong>: Summons Colossal <strong>Diablo, Lord of Terror</strong>!
+        • 🌱 <strong>Early Milestones (18:00 → 10:00)</strong>: 18:00 (<strong>Amazon</strong>) → 16:00 → 14:30 → 13:00 → 11:30 → <strong>10:00 (Andariel, 10/min)</strong>!<br/>
+        • ⚡ <strong>Fluency Milestones (9:15 → 6:00)</strong>: 9:15 → 8:30 → <strong>8:00 (Duriel)</strong> → 7:30 → 7:00 → 6:30 → <strong>6:00 (Mephisto)</strong>!<br/>
+        • 🔥 <strong>Final 15-Second Sprint (5:45 → 4:30)</strong>: 5:45 → 5:30 → <strong>5:15 (Cow King)</strong> → <strong>5:00 (Tyrael, 20/min)</strong> → <strong>4:45 (Baal)</strong> → <strong>4:30 (Colossal Diablo)</strong>!
       </div>
     </article>
 

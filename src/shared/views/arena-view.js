@@ -869,9 +869,11 @@ export function createArenaController({
       document.getElementById('results-stars-row').textContent = '⭐'.repeat(completion.starsEarned);
 
       const prevBestSec = completion.prevBestTimeMs > 0 ? Math.floor(completion.prevBestTimeMs / 1000) : 0;
+      const beatDiffSec = prevBestSec > completedSec ? prevBestSec - completedSec : 0;
+      const beatDiffLabel = beatDiffSec >= 60 ? formatDurationClock(beatDiffSec) : `${beatDiffSec}s`;
       const ghostCompareText = prevBestSec > 0
         ? (completedSec < prevBestSec
-            ? `Beat ${formatDurationClock(prevBestSec)} by ${prevBestSec - completedSec}s!`
+            ? `Beat ${formatDurationClock(prevBestSec)} by ${beatDiffLabel}!`
             : (completedSec === prevBestSec ? `Tied Best (${formatDurationClock(prevBestSec)})` : `${timeStr} vs Best ${formatDurationClock(prevBestSec)}`))
         : `${timeStr} (New Baseline!)`;
 
@@ -907,8 +909,10 @@ export function createArenaController({
           ? `<button type="button" id="btn-results-suggest-mode" class="suggest-mode-btn" data-action="play-suggested-mode" data-mode-id="${escapeHtml(grandModeId)}">⚔️ Take the 100-Fact Timed Challenge →</button>`
           : '';
       } else {
-        const shaveText = bestMixSec > nextMilestone.unlockTimeSec
-          ? ` — shave ${bestMixSec - nextMilestone.unlockTimeSec}s off your ${formatDurationClock(bestMixSec)} best!`
+        const shaveDiffSec = bestMixSec > nextMilestone.unlockTimeSec ? bestMixSec - nextMilestone.unlockTimeSec : 0;
+        const shaveDiffLabel = shaveDiffSec >= 60 ? formatDurationClock(shaveDiffSec) : `${shaveDiffSec}s`;
+        const shaveText = shaveDiffSec > 0
+          ? ` — shave ${shaveDiffLabel} off your ${formatDurationClock(bestMixSec)} best!`
           : '';
         capEl.textContent = `⚔️ ${unlockedCount} / ${totalCompanions} Legends • Next: ≤ ${formatDurationClock(nextMilestone.unlockTimeSec)} (${nextMilestone.name})${shaveText}`;
         suggestWrap.innerHTML = modeId !== grandModeId

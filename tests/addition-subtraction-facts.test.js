@@ -31,7 +31,7 @@ import { renderGameHubShell } from '../src/shared/views/game-hub-view.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-test('Addition & Subtraction Facts is registered in grade1 with 21 Diablo II portraits and exact 5s milestones (6:00 -> 4:30)', () => {
+test('Addition & Subtraction Facts is registered in grade1 with 21 Diablo II portraits and tapered milestones (18:00 -> 4:30)', () => {
   assert.ok(GAMES.some(g => g.id === 'addition-subtraction-facts'));
   assert.equal(getGameById('addition-subtraction-facts'), ADDITION_SUBTRACTION_FACTS_GAME);
   assert.equal(ADDITION_SUBTRACTION_FACTS_GAME.assignedProfileId, 'grade1');
@@ -41,7 +41,7 @@ test('Addition & Subtraction Facts is registered in grade1 with 21 Diablo II por
   assert.equal(ADDITION_SUBTRACTION_FACTS_GAME.sprintStyle, 'race-to-target');
   assert.equal(ADDITION_SUBTRACTION_FACTS_GAME.starterId, '01_deckard_cain');
   assert.equal(ADDITION_SUBTRACTION_FACTS_GAME.grandPrizeId, '21_diablo');
-  assert.equal(ADDITION_SUBTRACTION_FACTS_GAME.grandPrizeDurationSec, 360);
+  assert.equal(ADDITION_SUBTRACTION_FACTS_GAME.grandPrizeDurationSec, 600);
   assert.equal(ADDITION_SUBTRACTION_FACTS_GAME.grandPrizeMaxTimeSec, 270);
 
   const comps = ADDITION_SUBTRACTION_FACTS_GAME.companions;
@@ -56,12 +56,31 @@ test('Addition & Subtraction Facts is registered in grade1 with 21 Diablo II por
   assert.equal(comps[1].unlockOnFirstCompletion, true);
   assert.equal(comps[1].unlockTimeSec, null);
 
-  // Exact 19 five-second thresholds: 360 down to 270
+  // Exact 19 tapered thresholds: 18:00 down to 4:30
+  const expectedThresholds = [
+    1080, 960, 870, 780, 690, 600,
+    555, 510, 480, 450, 420, 390, 360,
+    345, 330, 315, 300, 285, 270
+  ];
   const timedComps = comps.slice(2);
-  assert.equal(timedComps.length, 19);
+  assert.equal(timedComps.length, expectedThresholds.length);
   timedComps.forEach((c, idx) => {
-    const expectedSec = 360 - idx * 5;
+    const expectedSec = expectedThresholds[idx];
     assert.equal(c.unlockTimeSec, expectedSec, `${c.id} expected ${expectedSec}s`);
+  });
+
+  // Verify relaxed shorter mode goals and aligned 10:00 mix goal
+  const modeDurationById = Object.fromEntries(
+    ADDITION_SUBTRACTION_FACTS_GAME.allModesMeta.map(m => [m.id, m.durationSec])
+  );
+  assert.deepEqual(modeDurationById, {
+    mix: 600,
+    quick_25: 150,
+    half_50: 300,
+    within_10: 200,
+    add_20: 240,
+    sub_20: 270,
+    stretch_30: 300
   });
 
   const diablo = comps[20];
@@ -202,14 +221,14 @@ test('computeSprintPaceTelemetry computes count-up race-to-target clock, pace, a
   assert.equal(finished.targetState, 'goal-met');
 });
 
-test('5-second milestone progression unlocks cleanly, ratchets target time, isolates training modes, and persists across backups', () => {
+test('tapered milestone progression unlocks cleanly, ratchets target time, isolates training modes, and persists across backups', () => {
   const family = createDefaultFamilyState(GAMES);
   const save = getGameSave(family, 'grade1', ADDITION_SUBTRACTION_FACTS_GAME);
   assert.deepEqual(save.unlockedDragons, ['01_deckard_cain']);
   assert.equal(getNextTimeMilestone(save, ADDITION_SUBTRACTION_FACTS_GAME).id, '02_fallen');
   assert.equal(
     getRaceTargetDurationSec(save, ADDITION_SUBTRACTION_FACTS_GAME, ADDITION_SUBTRACTION_FACTS_GAME.mixMeta),
-    360
+    1080
   );
 
   // Training mode completion records bestTimeMs but does NOT unlock mix milestones
@@ -219,42 +238,42 @@ test('5-second milestone progression unlocks cleanly, ratchets target time, isol
     modeId: 'stretch_30',
     correctSolved: 40,
     attempted: 42,
-    durationSec: 160,
-    elapsedMs: 145000
+    durationSec: 300,
+    elapsedMs: 265000
   });
   assert.equal(trainRes.pendingUnlocks.length, 0);
-  assert.equal(save.sprintStats.stretch_30.bestTimeMs, 145000);
+  assert.equal(save.sprintStats.stretch_30.bestTimeMs, 265000);
   assert.deepEqual(save.unlockedDragons, ['01_deckard_cain']);
 
-  // First 100-fact completion at 6:25 (385s) unlocks ONLY 02_fallen (1st clear), keeps target at 6:00
+  // First 100-fact completion at ~20:05 (1205s) unlocks ONLY 02_fallen (1st clear), keeps target at 18:00 (1080s)
   const run1 = applySprintCompletion({
     gameSave: save,
     gameDef: ADDITION_SUBTRACTION_FACTS_GAME,
     modeId: 'mix',
     correctSolved: 100,
     attempted: 105,
-    durationSec: 360,
-    elapsedMs: 385400
+    durationSec: 1080,
+    elapsedMs: 1205400
   });
   assert.deepEqual(run1.pendingUnlocks.map(c => c.id), ['02_fallen']);
   assert.equal(run1.isNewBestTime, true);
-  assert.equal(save.sprintStats.mix.bestTimeMs, 385400);
+  assert.equal(save.sprintStats.mix.bestTimeMs, 1205400);
   assert.equal(getNextTimeMilestone(save, ADDITION_SUBTRACTION_FACTS_GAME).id, '03_amazon');
   assert.equal(
     getRaceTargetDurationSec(save, ADDITION_SUBTRACTION_FACTS_GAME, ADDITION_SUBTRACTION_FACTS_GAME.mixMeta),
-    360
+    1080
   );
 
-  // Next run at 5:48 (348s) unlocks 03_amazon (6:00), 04_skeleton_warrior (5:55), 05_charsi (5:50)
-  // and ratchets next target pace to 5:45 (06_blood_raven)
+  // Next run at 14:25 (865s) unlocks 03_amazon (18:00), 04_skeleton_warrior (16:00), 05_charsi (14:30)
+  // and ratchets next target pace to 13:00 (06_blood_raven = 780s)
   const run2 = applySprintCompletion({
     gameSave: save,
     gameDef: ADDITION_SUBTRACTION_FACTS_GAME,
     modeId: 'mix',
     correctSolved: 100,
     attempted: 101,
-    durationSec: 360,
-    elapsedMs: 348200
+    durationSec: 1080,
+    elapsedMs: 865200
   });
   assert.deepEqual(
     run2.pendingUnlocks.map(c => c.id),
@@ -263,7 +282,7 @@ test('5-second milestone progression unlocks cleanly, ratchets target time, isol
   assert.equal(getNextTimeMilestone(save, ADDITION_SUBTRACTION_FACTS_GAME).id, '06_blood_raven');
   assert.equal(
     getRaceTargetDurationSec(save, ADDITION_SUBTRACTION_FACTS_GAME, ADDITION_SUBTRACTION_FACTS_GAME.mixMeta),
-    345
+    780
   );
 
   // Grand Champion run at 4:30.6 (displayed 4:30 -> completedSec 270) unlocks all remaining legends through 21_diablo
@@ -273,7 +292,7 @@ test('5-second milestone progression unlocks cleanly, ratchets target time, isol
     modeId: 'mix',
     correctSolved: 100,
     attempted: 100,
-    durationSec: 345,
+    durationSec: 780,
     elapsedMs: 270600
   });
   assert.equal(run3.pendingUnlocks.length, 16);
@@ -292,7 +311,7 @@ test('5-second milestone progression unlocks cleanly, ratchets target time, isol
   assert.equal(restored.ok, true);
   const restoredSave = getGameSave(restored.familyState, 'grade1', ADDITION_SUBTRACTION_FACTS_GAME);
   assert.equal(restoredSave.sprintStats.mix.bestTimeMs, 270600);
-  assert.equal(restoredSave.sprintStats.stretch_30.bestTimeMs, 145000);
+  assert.equal(restoredSave.sprintStats.stretch_30.bestTimeMs, 265000);
   assert.equal(restoredSave.unlockedDragons.length, 21);
 
   const normalized = normalizeFamilyState(restored.familyState, GAMES);
@@ -323,9 +342,11 @@ test('Arcade and Game Hub views render Addition & Subtraction Facts cleanly with
   assert.ok(hubEl.innerHTML.includes('Diablo, Lord of Terror'));
   assert.ok(hubEl.innerHTML.includes('Finish 100 Facts in ≤ 4:30'));
   assert.ok(hubEl.innerHTML.includes('Deckard Cain'));
+  assert.ok(hubEl.innerHTML.includes('≤ 18:00'));
+  assert.ok(hubEl.innerHTML.includes('≤ 10:00'));
   assert.ok(hubEl.innerHTML.includes('≤ 6:00'));
-  assert.ok(hubEl.innerHTML.includes('≤ 5:00'));
-  assert.ok(hubEl.innerHTML.includes('≤ 4:35'));
+  assert.ok(hubEl.innerHTML.includes('≤ 4:45'));
+  assert.ok(hubEl.innerHTML.includes('18:00 → 4:45'));
   assert.ok(hubEl.innerHTML.includes('card-mode-stretch_30'));
 
   // Non-regression check for Multiplication Facts

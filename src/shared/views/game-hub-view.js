@@ -704,6 +704,15 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
   }).join('');
 
   const ctaLabel = escapeHtml(gameDef.mixMeta.ctaLabel || 'Play 10-Puzzle Series →');
+  const raceTimedRegular = isRaceSprint
+    ? (gameDef.companions || [])
+        .filter(c => !c.isColossal && typeof c.unlockTimeSec === 'number' && c.unlockTimeSec > 0)
+        .slice()
+        .sort((a, b) => b.unlockTimeSec - a.unlockTimeSec)
+    : [];
+  const raceLadderSubhead = raceTimedRegular.length >= 2
+    ? `⚔️ Speed Milestone Ladder (Starter, 1st Clear &amp; ${formatDurationClock(raceTimedRegular[0].unlockTimeSec)} → ${formatDurationClock(raceTimedRegular[raceTimedRegular.length - 1].unlockTimeSec)})`
+    : '⚔️ Speed Milestone Ladder';
 
   container.innerHTML = `
     <header class="hero-header">
@@ -793,7 +802,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
       </div>
       ${typeof gameDef.renderSanctuaryOverviewHTML === 'function' ? gameDef.renderSanctuaryOverviewHTML(gameSave, gameDef) : ''}
       ${colossalSectionHTML}
-      ${colossalCompanions.length > 0 && regularCompanions.length > 0 ? `<h3 class="sanctuary-subhead">${isRaceSprint ? '⚔️ 5-Second Milestone Ladder (Starter, 1st Clear &amp; 6:00 → 4:35)' : (hasMultiMilestones ? '⚔️ Diablo II Speed Milestones (4:55 → 3:30) &amp; Study Coach' : '🌟 Your Study Coach')}</h3>` : ''}
+      ${colossalCompanions.length > 0 && regularCompanions.length > 0 ? `<h3 class="sanctuary-subhead">${isRaceSprint ? raceLadderSubhead : (hasMultiMilestones ? '⚔️ Diablo II Speed Milestones (4:55 → 3:30) &amp; Study Coach' : '🌟 Your Study Coach')}</h3>` : ''}
       <div id="dragons-grid" class="dragons-grid">
         ${companionsGridHTML}
       </div>

@@ -15,7 +15,7 @@ export const COMPANIONS = [
     quotes: [
       'Stay awhile and calculate! Steady focus will carry you through all 100 facts.',
       'Spot the tens and doubles — ancient Horadric wisdom makes every sum swift!',
-      'Watch your Personal Best Ghost and shave 5 seconds off to summon the next legend!',
+      'Watch your Personal Best Ghost and beat the next target time to summon a new legend!',
       'Quick stumble? Lock the strategy in, breathe steady, and sprint onto the next card!'
     ]
   },
@@ -33,9 +33,9 @@ export const COMPANIONS = [
     milestoneLabel: '1st 100-Fact Clear',
     bio: 'Mischievous crimson imp warrior from the Blood Moor campfire! Unlocked the very first time you conquer all 100 addition and subtraction facts in any time.',
     quotes: [
-      'Rakanishu!! You finished all 100 facts — now let us race under 6:00!',
+      'Rakanishu!! You finished all 100 facts — now let us race under 18:00!',
       'Hehe! Fast fingers beat even the quickest Blood Moor campfires!',
-      'Every time you beat your clock by 5 seconds, a stronger legend appears!'
+      'Every new speed milestone you beat summons a stronger legend of Sanctuary!'
     ]
   },
   {
@@ -48,12 +48,12 @@ export const COMPANIONS = [
     stars: 15,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 360,
-    milestoneLabel: '≤ 6:00',
-    bio: 'Swift spear-and-javelin warrior of the Skovos Isles! Unlocked when you conquer the 100-Fact Challenge at the 6:00 target goal pace.',
+    unlockTimeSec: 1080,
+    milestoneLabel: '≤ 18:00',
+    bio: 'Swift spear-and-javelin warrior of the Skovos Isles! Unlocked when you conquer the 100-Fact Challenge in 18:00 or less.',
     quotes: [
-      'Under 6:00! Your answers strike as true as a lightning javelin!',
-      'Keep your rhythm crisp — 5 seconds faster brings Skeleton Warrior to light!',
+      'Under 18:00! Your answers strike as true as a lightning javelin!',
+      'Keep your rhythm crisp — beating 16:00 brings Skeleton Warrior to light!',
       'Sight the ten, throw the answer, and never hesitate!'
     ]
   },
@@ -67,13 +67,13 @@ export const COMPANIONS = [
     stars: 20,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 355,
-    milestoneLabel: '≤ 5:55',
+    unlockTimeSec: 960,
+    milestoneLabel: '≤ 16:00',
     bio: 'Rattling ancient bone knight patrolling the misty crypts beneath the Monastery, armed with a notched broadsword and weathered iron shield.',
     quotes: [
-      'Clatter and clang — 5:55 shattered! No crypt can slow your math speed!',
+      'Clatter and clang — 16:00 shattered! No crypt can slow your math speed!',
       'Rattle those number bonds until every sum is bone-deep memory!',
-      'Keep marching forward — Charsi awaits at 5:50!'
+      'Keep marching forward — Charsi awaits at 14:30!'
     ]
   },
   {
@@ -86,13 +86,13 @@ export const COMPANIONS = [
     stars: 25,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 350,
-    milestoneLabel: '≤ 5:50',
+    unlockTimeSec: 870,
+    milestoneLabel: '≤ 14:30',
     bio: 'Warm-hearted master blacksmith of the Rogue Encampment who forges legendary gear with her mighty hammer and glowing anvil.',
     quotes: [
-      'Hi there! Hammering 100 facts in 5:50 — now THAT is fine craftsmanship!',
+      'Hi there! Hammering 100 facts in 14:30 — now THAT is fine craftsmanship!',
       'Every fast practice run tempers your brain like strong steel!',
-      'Strike while the iron is hot — 5:45 is right around the corner!'
+      'Strike while the iron is hot — Blood Raven waits at 13:00!'
     ]
   },
   {
@@ -105,13 +105,13 @@ export const COMPANIONS = [
     stars: 30,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 345,
-    milestoneLabel: '≤ 5:45',
+    unlockTimeSec: 780,
+    milestoneLabel: '≤ 13:00',
     bio: 'Swift dark-armored archer of the Burial Grounds whose flaming arrows streak across the moonlit mist.',
     quotes: [
       'Your answers fly faster than my flaming arrows across the Burial Grounds!',
       'Aim straight for 10 when adding or subtracting teens — bullseye every time!',
-      '5:45 conquered! Can you outpace the Paladin at 5:40?'
+      '13:00 conquered! Can you outpace the Paladin at 11:30?'
     ]
   },
   {
@@ -124,13 +124,13 @@ export const COMPANIONS = [
     stars: 35,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 340,
-    milestoneLabel: '≤ 5:40',
+    unlockTimeSec: 690,
+    milestoneLabel: '≤ 11:30',
     bio: 'Noble Zakarum knight clad in gleaming steel and gold plate, radiating courage and precision with shield and scepter.',
     quotes: [
-      'Light guide your numbers! 5:40 is a truly heroic stride!',
+      'Light guide your numbers! 11:30 is a truly heroic stride!',
       'Steady shield, swift mind — accuracy and speed walk hand in hand!',
-      'Hold your ground against subtraction facts and march toward 5:35!'
+      'Hold your ground against subtraction facts and march toward Andariel at 10:00!'
     ]
   },
   {
@@ -143,13 +143,13 @@ export const COMPANIONS = [
     stars: 40,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 335,
-    milestoneLabel: '≤ 5:35',
-    bio: 'Towering Act I boss of the Catacombs wrapped in emerald shadow magic! Defeating 5:35 proves you are ready to leave Act I behind.',
+    unlockTimeSec: 600,
+    milestoneLabel: '≤ 10:00',
+    bio: 'Towering Act I boss of the Catacombs wrapped in emerald shadow magic! Defeating 10:00 (10 facts per minute!) proves you are ready to leave Act I behind.',
     quotes: [
-      'Impossible! You cleared the Catacombs of 100 facts in 5:35!',
+      'Impossible! You cleared the Catacombs of 100 facts in 10:00 — 10 facts every minute!',
       'Even my emerald mist cannot cloud your crisp Make-a-Ten math!',
-      'Act I conquered — onward to the Sorceress and Lut Gholein!'
+      'Act I conquered — onward to the Sorceress at 9:15 and Lut Gholein!'
     ]
   },
   {
@@ -162,13 +162,13 @@ export const COMPANIONS = [
     stars: 45,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 330,
-    milestoneLabel: '≤ 5:30',
+    unlockTimeSec: 555,
+    milestoneLabel: '≤ 9:15',
     bio: 'Brilliant Zann Esu arcane mage commanding crackling lightning, fire, and frost from her crystal orb.',
     quotes: [
-      '5:30! Your mental math sparkles like chain lightning!',
+      '9:15! Your mental math sparkles like chain lightning!',
       'Teleport straight to the answer by spotting doubles and friends of 10!',
-      'Half a minute faster than 6:00 — sheer arcane brilliance!'
+      'Under ten minutes and climbing fast — Sand Raider awaits at 8:30!'
     ]
   },
   {
@@ -181,13 +181,13 @@ export const COMPANIONS = [
     stars: 50,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 325,
-    milestoneLabel: '≤ 5:25',
+    unlockTimeSec: 510,
+    milestoneLabel: '≤ 8:30',
     bio: 'Lightning-quick four-armed desert warrior of Lut Gholein who darts across golden dunes with curved bronze scimitars.',
     quotes: [
       'Four arms, yet you still solve math facts faster than I can swing!',
-      'Keep dashing across the desert — 5:25 is blazing hot speed!',
-      'Watch out ahead: Duriel waits in Tal Rasha’s Tomb at 5:20!'
+      'Keep dashing across the desert — 8:30 is blazing hot speed!',
+      'Watch out ahead: Duriel waits in Tal Rasha’s Tomb at 8:00!'
     ]
   },
   {
@@ -200,13 +200,13 @@ export const COMPANIONS = [
     stars: 55,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 320,
-    milestoneLabel: '≤ 5:20',
+    unlockTimeSec: 480,
+    milestoneLabel: '≤ 8:00',
     bio: 'Massive frost-armored Act II titan guarding the ancient sandstone chamber of Tal Rasha’s Tomb with icy scythe-claws.',
     quotes: [
-      'Looking for Baal? First you had to freeze the clock at 5:20 — well done!',
+      'Looking for Baal? First you had to freeze the clock at 8:00 — well done!',
       'Not even my Holy Freeze aura can slow your nimble keypad fingers!',
-      'Act II mastered! Next stop: the Barbarian at 5:15!'
+      'Act II mastered! Next stop: the Barbarian at 7:30!'
     ]
   },
   {
@@ -219,12 +219,12 @@ export const COMPANIONS = [
     stars: 60,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 315,
-    milestoneLabel: '≤ 5:15',
+    unlockTimeSec: 450,
+    milestoneLabel: '≤ 7:30',
     bio: 'Mighty mountain champion of Mount Arreat wielding twin battle-axes with unstoppable stamina and fearless battle cries.',
     quotes: [
-      'ROAR!! 5:15 smashed like a Whirlwind through 100 facts!',
-      'Keep your focus fierce — you are closing in on the legendary 5:00 barrier!',
+      'ROAR!! 7:30 smashed like a Whirlwind through 100 facts!',
+      'Keep your focus fierce — you are closing in on the 7:00 mark!',
       'Strong arms, sharper mind — nothing can stop your streak!'
     ]
   },
@@ -238,13 +238,13 @@ export const COMPANIONS = [
     stars: 65,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 310,
-    milestoneLabel: '≤ 5:10',
+    unlockTimeSec: 420,
+    milestoneLabel: '≤ 7:00',
     bio: 'Quirky little Kurast jungle trickster wearing a painted wooden mask and feathered crown, waving a fiery torch staff.',
     quotes: [
-      'Yip-yip! 5:10 in the jungle — your answers pop faster than fire sparks!',
+      'Yip-yip! 7:00 in the jungle — your answers pop faster than fire sparks!',
       'Don’t let tricky teen subtractions hide in the trees — hop right to 10!',
-      'Only 10 seconds away from Mephisto at 5:00!'
+      'Necromancer awaits at 6:30, and Mephisto lurks at 6:00!'
     ]
   },
   {
@@ -257,13 +257,13 @@ export const COMPANIONS = [
     stars: 70,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 305,
-    milestoneLabel: '≤ 5:05',
+    unlockTimeSec: 390,
+    milestoneLabel: '≤ 6:30',
     bio: 'Calm silver-haired Priest of Rathma clad in bone armor, balancing every equation with cool precision and emerald magic.',
     quotes: [
-      'Perfect balance! 5:05 shows true mastery of addition and subtraction pairs.',
+      'Perfect balance! 6:30 shows true mastery of addition and subtraction pairs.',
       'Every subtraction fact is just an addition fact in reverse — effortless!',
-      'Five seconds more and the Prime Evil Mephisto falls at 5:00!'
+      'Half a minute more and the Prime Evil Mephisto falls at 6:00!'
     ]
   },
   {
@@ -276,13 +276,13 @@ export const COMPANIONS = [
     stars: 75,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 300,
-    milestoneLabel: '≤ 5:00',
-    bio: 'Ancient spectral Prime Evil hovering within the Durance of Hate! Breaking the iconic 5:00 mark (20 facts/min) unlocks the first Prime Evil!',
+    unlockTimeSec: 360,
+    milestoneLabel: '≤ 6:00',
+    bio: 'Ancient spectral Prime Evil hovering within the Durance of Hate! Breaking the iconic 6:00 mark (~17 facts/min) unlocks the first Prime Evil!',
     quotes: [
-      'Five minutes flat — 20 facts every single minute! Truly formidable speed!',
-      'My lightning orb bows before your 3-second-per-fact precision!',
-      'You broke the 5:00 barrier! Only six legends remain before Diablo!'
+      'Six minutes flat — nearly 17 facts every single minute! Truly formidable speed!',
+      'My lightning orb bows before your rapid-fire addition and subtraction!',
+      'You broke the 6:00 barrier! Only six 15-second steps remain before Diablo!'
     ]
   },
   {
@@ -295,13 +295,13 @@ export const COMPANIONS = [
     stars: 80,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 295,
-    milestoneLabel: '≤ 4:55',
+    unlockTimeSec: 345,
+    milestoneLabel: '≤ 5:45',
     bio: 'Wilderness guardian from Scosglen draped in wolf pelts, channeling amber earth magic and his faithful spirit wolf.',
     quotes: [
-      'Under five minutes!! Your mind runs as swift as a pack of spirit wolves!',
-      'Natural rhythm, zero hesitation — 4:55 is awesome!',
-      'Keep howling ahead toward the Assassin at 4:50!'
+      'Under six minutes!! Your mind runs as swift as a pack of spirit wolves!',
+      'Natural rhythm, zero hesitation — 5:45 is awesome!',
+      'Keep howling ahead toward the Assassin at 5:30!'
     ]
   },
   {
@@ -314,13 +314,13 @@ export const COMPANIONS = [
     stars: 85,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 290,
-    milestoneLabel: '≤ 4:50',
+    unlockTimeSec: 330,
+    milestoneLabel: '≤ 5:30',
     bio: 'Blindingly fast Viz-Jaq’taar martial artist armed with gleaming twin wrist claws and crackling shadow discipline.',
     quotes: [
-      '4:50! Blink and you missed how fast those 100 facts vanished!',
-      'Burst of Speed activated — every answer lands in under 3 seconds!',
-      'Next up at 4:45… a legendary secret awaits in the green meadow!'
+      '5:30! Blink and you missed how fast those 100 facts vanished!',
+      'Burst of Speed activated — over 18 facts every single minute!',
+      'Next up at 5:15… a legendary secret awaits in the green meadow!'
     ]
   },
   {
@@ -333,13 +333,13 @@ export const COMPANIONS = [
     stars: 90,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 285,
-    milestoneLabel: '≤ 4:45',
+    unlockTimeSec: 315,
+    milestoneLabel: '≤ 5:15',
     bio: 'Legendary crowned ruler of the Secret Cow Level! Wields a mighty steel halberd and a tiny golden crown in a misty green pasture.',
     quotes: [
-      'MOO!! You unlocked the Secret Cow Level at 4:45 — MOO-velous math!!',
-      'Moo-moo-moo! That means 100 facts in under 4 minutes 45 seconds!',
-      'Charge ahead — Archangel Tyrael watches from 4:40!'
+      'MOO!! You unlocked the Secret Cow Level at 5:15 — MOO-velous math!!',
+      'Moo-moo-moo! That means 100 facts in under 5 minutes 15 seconds!',
+      'Charge ahead — Archangel Tyrael watches from the 5:00 mark!'
     ]
   },
   {
@@ -352,12 +352,12 @@ export const COMPANIONS = [
     stars: 95,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 280,
-    milestoneLabel: '≤ 4:40',
-    bio: 'Majestic Archangel of Justice whose luminous wings of pure white-gold light illuminate the High Heavens and Sanctuary alike.',
+    unlockTimeSec: 300,
+    milestoneLabel: '≤ 5:00',
+    bio: 'Majestic Archangel of Justice whose luminous wings of pure white-gold light illuminate the High Heavens and Sanctuary alike. Breaking 5:00 means 20 facts per minute — 3 seconds per fact!',
     quotes: [
-      '4:40! Your brilliance shines as brightly as the sword El’druin!',
-      'Only two Prime Evils remain — Baal at 4:35 and Diablo at 4:30!',
+      '5:00 flat — 20 facts per minute! Your brilliance shines as brightly as El’druin!',
+      'Only two Prime Evils remain — Baal at 4:45 and Diablo at 4:30!',
       'Courage, speed, and crystal-clear accuracy — you are unstoppable!'
     ]
   },
@@ -371,12 +371,12 @@ export const COMPANIONS = [
     stars: 100,
     isColossal: false,
     unlockOnFirstCompletion: false,
-    unlockTimeSec: 275,
-    milestoneLabel: '≤ 4:35',
+    unlockTimeSec: 285,
+    milestoneLabel: '≤ 4:45',
     bio: 'Towering Lord of Destruction atop the snowy summit of Mount Arreat, wreathed in crimson-and-violet storm lightning.',
     quotes: [
-      '4:35?! Even the Worldstone Chamber trembles at your calculation speed!',
-      'Only FIVE seconds left to shave off for the ultimate 4:30 Grand Champion!',
+      '4:45?! Even the Worldstone Chamber trembles at your calculation speed!',
+      'Only 15 seconds left to shave off for the ultimate 4:30 Grand Champion!',
       'One final sprint — Diablo himself awaits at 4:30!'
     ]
   },
