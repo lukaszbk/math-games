@@ -18,7 +18,8 @@ import {
   formatBountyCents,
   getNextTimeMilestone,
   getRaceTargetDurationSec,
-  getSavingsBountySummary
+  getSavingsBountySummary,
+  layoutSprintMarkerRail
 } from '../src/shared/progression.js';
 import {
   createDefaultFamilyState,
@@ -28,6 +29,7 @@ import {
   normalizeFamilyState
 } from '../src/shared/storage.js';
 import { renderArcadeView } from '../src/shared/views/arcade-view.js';
+import { createArenaController } from '../src/shared/views/arena-view.js';
 import { renderGameHubShell } from '../src/shared/views/game-hub-view.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -418,4 +420,219 @@ test('Arcade and Game Hub views render Addition & Subtraction Facts cleanly with
   assert.ok(multHubEl.innerHTML.includes('King Darkstalker'));
   assert.ok(multHubEl.innerHTML.includes('Solve 100+ Facts in ≤ 5:00'));
   assert.ok(!multHubEl.innerHTML.includes('savings-bounty-panel'));
+});
+
+test('layoutSprintMarkerRail spreads overlapping markers cleanly within bounds and preserves exact anchors', () => {
+  // All 3 stacked at 0% on a 320px rail
+  const atStart = layoutSprintMarkerRail([
+    { id: 'bounty', pct: 0, widthPx: 24, order: 2 },
+    { id: 'ghost', pct: 0, widthPx: 24, order: 0 },
+    { id: 'target', pct: 0, widthPx: 24, order: 1 }
+  ], 320, 4);
+  assert.equal(atStart.ghost.anchorPx, 0);
+  assert.equal(atStart.target.anchorPx, 0);
+  assert.equal(atStart.bounty.anchorPx, 0);
+  assert.ok(atStart.ghost.headPx >= 12);
+  assert.ok(atStart.target.headPx - atStart.ghost.headPx >= 27.9);
+  assert.ok(atStart.bounty.headPx - atStart.target.headPx >= 27.9);
+  assert.ok(atStart.bounty.headPx <= 308);
+
+  // All 3 stacked at 100% on a 320px rail
+  const atEnd = layoutSprintMarkerRail([
+    { id: 'ghost', pct: 100, widthPx: 24, order: 0 },
+    { id: 'target', pct: 100, widthPx: 24, order: 1 },
+    { id: 'bounty', pct: 100, widthPx: 24, order: 2 }
+  ], 320, 4);
+  assert.ok(atEnd.bounty.headPx <= 308);
+  assert.ok(atEnd.bounty.headPx - atEnd.target.headPx >= 27.9);
+  assert.ok(atEnd.target.headPx - atEnd.ghost.headPx >= 27.9);
+
+  // Tightly clustered (8:40 / 8:30 / 8:00) on 320px
+  const close = layoutSprintMarkerRail([
+    { id: 'ghost', pct: 34.6, widthPx: 24, order: 0 },
+    { id: 'target', pct: 35.3, widthPx: 24, order: 1 },
+    { id: 'bounty', pct: 37.5, widthPx: 24, order: 2 }
+  ], 320, 4);
+  assert.ok(close.target.headPx - close.ghost.headPx >= 27.9);
+  assert.ok(close.bounty.headPx - close.target.headPx >= 27.9);
+  assert.ok(Math.abs(close.bounty.anchorPx - 120) < 0.01);
+
+  // Well-spread markers remain directly on their anchor coordinates
+  const spread = layoutSprintMarkerRail([
+    { id: 'ghost', pct: 15, widthPx: 24, order: 0 },
+    { id: 'target', pct: 50, widthPx: 24, order: 1 },
+    { id: 'bounty', pct: 85, widthPx: 24, order: 2 }
+  ], 400, 4);
+  assert.equal(spread.ghost.headPx, 60);
+  assert.equal(spread.target.headPx, 200);
+  assert.equal(spread.bounty.headPx, 340);
+
+  // Wider merged pill next to ghost pill respects both widths
+  const merged = layoutSprintMarkerRail([
+    { id: 'ghost', pct: 40, widthPx: 24, order: 0 },
+    { id: 'merged', pct: 41, widthPx: 40, order: 1 }
+  ], 300, 4);
+  assert.ok(merged.merged.headPx - merged.ghost.headPx >= (24 + 40) / 2 + 4 - 0.1);
+
+  // Ultra-narrow viewport fallback stays finite and strictly ordered
+  const tiny = layoutSprintMarkerRail([
+    { id: 'ghost', pct: 50, widthPx: 24, order: 0 },
+    { id: 'target', pct: 50, widthPx: 24, order: 1 },
+    { id: 'bounty', pct: 50, widthPx: 24, order: 2 }
+  ], 48, 4);
+  assert.ok(Number.isFinite(tiny.ghost.headPx));
+  assert.ok(tiny.ghost.headPx < tiny.target.headPx && tiny.target.headPx < tiny.bounty.headPx);
+});
+
+test('computeSprintPaceTelemetry computes next savings bounty pace states cleanly', () => {
+  const none = computeSprintPaceTelemetry({ correctSolved: 10, elapsedMs: 60000, durationSec: 300, targetFacts: 100 });
+  assert.equal(none.bountyState, 'none');
+  assert.equal(none.bountyPct, 0);
+
+  const ready = computeSprintPaceTelemetry({
+    correctSolved: 0, elapsedMs: 0, durationSec: 510, targetFacts: 100,
+    sprintStyle: 'race-to-target', bountyDurationSec: 480, bountyRewardCents: 150
+  });
+  assert.equal(ready.bountyState, 'ready');
+  assert.equal(ready.bountyStatusText, '💰 +$1.50 ≤ 8:00');
+
+  const behind = computeSprintPaceTelemetry({
+    correctSolved: 30, elapsedMs: 240000, durationSec: 510, targetFacts: 100,
+    sprintStyle: 'race-to-target', bountyDurationSec: 480, bountyRewardCents: 150
+  });
+  assert.equal(behind.bountyPct, 50);
+  assert.equal(behind.bountyState, 'behind');
+  assert.ok(behind.bountyStatusText.includes('+$1.50'));
+
+  const ahead = computeSprintPaceTelemetry({
+    correctSolved: 60, elapsedMs: 240000, durationSec: 510, targetFacts: 100,
+    sprintStyle: 'race-to-target', bountyDurationSec: 480, bountyRewardCents: 150
+  });
+  assert.equal(ahead.bountyState, 'ahead');
+  assert.ok(ahead.bountyStatusText.includes('+10.0'));
+
+  const missed = computeSprintPaceTelemetry({
+    correctSolved: 90, elapsedMs: 490000, durationSec: 510, targetFacts: 100,
+    sprintStyle: 'race-to-target', bountyDurationSec: 480, bountyRewardCents: 150
+  });
+  assert.equal(missed.bountyState, 'missed');
+  assert.equal(missed.bountyPct, 100);
+});
+
+test('Arena controller renders auto-spread sprint rail with merged, separate, and hidden 1st-grade bounty marker', () => {
+  const elements = new Map();
+  const makeEl = (id, opts = {}) => {
+    const classes = new Set();
+    const attrs = {};
+    const el = {
+      id,
+      innerHTML: '',
+      textContent: '',
+      title: '',
+      src: '',
+      style: {},
+      offsetWidth: opts.offsetWidth || 0,
+      setAttribute(k, v) { attrs[k] = String(v); },
+      getAttribute(k) { return attrs[k]; },
+      getBoundingClientRect: () => ({ width: opts.rectWidth || 0, height: 0 }),
+      set className(val) {
+        classes.clear();
+        String(val || '').split(/\s+/).filter(Boolean).forEach(c => classes.add(c));
+      },
+      get className() { return Array.from(classes).join(' '); },
+      classList: {
+        add(...cs) { cs.forEach(c => classes.add(c)); },
+        remove(...cs) { cs.forEach(c => classes.delete(c)); },
+        toggle(c, force) {
+          const next = force === undefined ? !classes.has(c) : Boolean(force);
+          if (next) classes.add(c);
+          else classes.delete(c);
+        },
+        contains(c) { return classes.has(c); }
+      },
+      querySelector() { return null; },
+      querySelectorAll() { return []; }
+    };
+    elements.set(id, el);
+    return el;
+  };
+
+  [
+    'progress-gems', 'btn-pace-toggle', 'btn-sound-arena', 'fluency-bar-wrap', 'fluency-bar-fill',
+    'sprint-pace-hud', 'sprint-target-label', 'sprint-bounty-status', 'sprint-target-status',
+    'sprint-clock-pill', 'sprint-score-pill', 'sprint-rate-pill', 'sprint-you-fill',
+    'sprint-ghost-tick', 'sprint-target-tick', 'sprint-bounty-tick',
+    'sprint-stem-ghost', 'sprint-stem-target', 'sprint-stem-bounty', 'sprint-stem-merged',
+    'sprint-ghost-label', 'sprint-ghost-status', 'arena-coach-img', 'arena-coach-speech',
+    'question-stage', 'learning-feedback', 'input-panel', 'slot-main'
+  ].forEach(id => makeEl(id));
+  makeEl('sprint-race-stage', { rectWidth: 320 });
+  makeEl('sprint-ghost-marker', { offsetWidth: 24 });
+  makeEl('sprint-target-marker', { offsetWidth: 24 });
+  makeEl('sprint-bounty-marker', { offsetWidth: 24 });
+  makeEl('sprint-merged-marker', { offsetWidth: 40 });
+
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    getElementById: (id) => elements.get(id) || null,
+    querySelectorAll: () => []
+  };
+
+  try {
+    const family = createDefaultFamilyState(GAMES);
+    const save = getGameSave(family, 'grade1', ADDITION_SUBTRACTION_FACTS_GAME);
+    const controller = createArenaController({
+      arenaEl: makeEl('arena-screen'),
+      shellEl: makeEl('shell-main'),
+      confettiLayerEl: makeEl('confetti-layer'),
+      modalResultsEl: makeEl('modal-results'),
+      modalUnlockEl: makeEl('modal-unlock'),
+      modalDetailEl: makeEl('modal-dragon-detail'),
+      getContext: () => ({ familyState: family, gameDef: ADDITION_SUBTRACTION_FACTS_GAME, gameSave: save }),
+      onSave: () => {},
+      onRenderHub: () => {}
+    });
+
+    // 1) Same checkpoint on 1st run (18:00 Amazon +$0.50): merges target + bounty into 🎯💰
+    controller.startRound('mix');
+    assert.ok(elements.get('sprint-target-label').textContent.includes('💰 +$0.50'));
+    assert.ok(elements.get('sprint-bounty-status').classList.contains('hidden'));
+    assert.ok(!elements.get('sprint-merged-marker').classList.contains('hidden'));
+    assert.ok(elements.get('sprint-target-marker').classList.contains('hidden'));
+    assert.ok(elements.get('sprint-bounty-marker').classList.contains('hidden'));
+    assert.ok(elements.get('sprint-target-tick').classList.contains('is-merged'));
+    assert.ok(!elements.get('sprint-stem-merged').classList.contains('hidden'));
+    controller.resetRound();
+
+    // 2) Separate checkpoint (next legend: 10_sand_raider 8:30, next bounty: 11_duriel 8:00 +$1.50, PB 8:40)
+    save.unlockedDragons = ADDITION_SUBTRACTION_FACTS_GAME.companions
+      .filter(c => c.orderNum <= 9)
+      .map(c => c.id);
+    save.sprintStats.mix.bestTimeMs = 520000;
+    controller.startRound('mix');
+    assert.ok(elements.get('sprint-merged-marker').classList.contains('hidden'));
+    assert.ok(!elements.get('sprint-ghost-marker').classList.contains('hidden'));
+    assert.ok(!elements.get('sprint-target-marker').classList.contains('hidden'));
+    assert.ok(!elements.get('sprint-bounty-marker').classList.contains('hidden'));
+    assert.ok(!elements.get('sprint-bounty-status').classList.contains('hidden'));
+    assert.ok(elements.get('sprint-bounty-status').textContent.includes('+$1.50'));
+    const gx = parseFloat(elements.get('sprint-ghost-marker').style.left);
+    const tx = parseFloat(elements.get('sprint-target-marker').style.left);
+    const bx = parseFloat(elements.get('sprint-bounty-marker').style.left);
+    assert.ok(tx - gx >= 27.9, `Expected ghost & target spread, got ${gx} vs ${tx}`);
+    assert.ok(bx - tx >= 27.9, `Expected target & bounty spread, got ${tx} vs ${bx}`);
+    assert.equal(elements.get('sprint-stem-bounty').getAttribute('x2'), bx.toFixed(1));
+    controller.resetRound();
+
+    // 3) Training mode hides bounty and merged markers
+    controller.startRound('quick_25');
+    assert.ok(elements.get('sprint-bounty-marker').classList.contains('hidden'));
+    assert.ok(elements.get('sprint-merged-marker').classList.contains('hidden'));
+    assert.ok(elements.get('sprint-bounty-status').classList.contains('hidden'));
+    assert.ok(!elements.get('sprint-target-marker').classList.contains('hidden'));
+    controller.resetRound();
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
 });

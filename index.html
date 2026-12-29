@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Family Math Arcade</title>
   <meta name="description" content="Zero-build interactive math games for elementary learners: Factors & Multiples, Multiplication Facts, Money Match: Dragon Hoard Duel, Shape, Perimeter & Area, Meow Training, and Leftovers Anyone! (3rd Grade), plus Addition & Subtraction, Addition & Subtraction Facts, and 100-Chart Cross Puzzles (1st Grade) with collectible buddies." />
-  <link rel="stylesheet" href="./css/tokens.css?v=14" />
-  <link rel="stylesheet" href="./css/base.css?v=14" />
-  <link rel="stylesheet" href="./css/arcade.css?v=14" />
-  <link rel="stylesheet" href="./css/game-shell.css?v=14" />
-  <link rel="stylesheet" href="./css/arena.css?v=14" />
-  <link rel="stylesheet" href="./css/money.css?v=14" />
-  <link rel="stylesheet" href="./css/shapes.css?v=14" />
-  <link rel="stylesheet" href="./css/volume.css?v=14" />
-  <link rel="stylesheet" href="./css/leftovers.css?v=14" />
-  <link rel="stylesheet" href="./css/parents.css?v=14" />
-  <link rel="stylesheet" href="./css/super-meow.css?v=14" />
+  <link rel="stylesheet" href="./css/tokens.css?v=15" />
+  <link rel="stylesheet" href="./css/base.css?v=15" />
+  <link rel="stylesheet" href="./css/arcade.css?v=15" />
+  <link rel="stylesheet" href="./css/game-shell.css?v=15" />
+  <link rel="stylesheet" href="./css/arena.css?v=15" />
+  <link rel="stylesheet" href="./css/money.css?v=15" />
+  <link rel="stylesheet" href="./css/shapes.css?v=15" />
+  <link rel="stylesheet" href="./css/volume.css?v=15" />
+  <link rel="stylesheet" href="./css/leftovers.css?v=15" />
+  <link rel="stylesheet" href="./css/parents.css?v=15" />
+  <link rel="stylesheet" href="./css/super-meow.css?v=15" />
 </head>
 <body data-theme="parchment">
 
@@ -43,12 +43,28 @@
     <div id="sprint-pace-hud" class="sprint-pace-hud hidden" aria-live="polite">
       <div class="sprint-hud-row">
         <span id="sprint-target-label" class="sprint-hud-label">🎯 100 Facts in 5:00 Pace</span>
-        <span id="sprint-target-status" class="sprint-status-pill">Ready</span>
+        <div class="sprint-hud-pills">
+          <span id="sprint-bounty-status" class="sprint-status-pill bounty hidden"></span>
+          <span id="sprint-target-status" class="sprint-status-pill">Ready</span>
+        </div>
       </div>
-      <div class="sprint-race-track">
-        <div id="sprint-you-fill" class="sprint-you-fill" style="width:0%"></div>
+      <div id="sprint-race-stage" class="sprint-race-stage">
+        <svg class="sprint-marker-stems" aria-hidden="true">
+          <line id="sprint-stem-ghost" class="sprint-stem sprint-stem-ghost hidden" y1="14" y2="0"></line>
+          <line id="sprint-stem-target" class="sprint-stem sprint-stem-target" y1="14" y2="0"></line>
+          <line id="sprint-stem-bounty" class="sprint-stem sprint-stem-bounty hidden" y1="14" y2="0"></line>
+          <line id="sprint-stem-merged" class="sprint-stem sprint-stem-merged hidden" y1="14" y2="0"></line>
+        </svg>
         <div id="sprint-ghost-marker" class="sprint-marker sprint-ghost-marker hidden" style="left:0%" title="Personal Best Ghost">👻</div>
         <div id="sprint-target-marker" class="sprint-marker sprint-target-marker" style="left:0%" title="Target Pace">🎯</div>
+        <div id="sprint-bounty-marker" class="sprint-marker sprint-bounty-marker hidden" style="left:0%" title="Next Savings Bonus">💰</div>
+        <div id="sprint-merged-marker" class="sprint-marker sprint-merged-marker hidden" style="left:0%" title="Target Pace &amp; Next Savings Bonus">🎯💰</div>
+        <div class="sprint-race-track">
+          <div id="sprint-you-fill" class="sprint-you-fill" style="width:0%"></div>
+          <div id="sprint-ghost-tick" class="sprint-tick sprint-ghost-tick hidden" style="left:0%"></div>
+          <div id="sprint-target-tick" class="sprint-tick sprint-target-tick" style="left:0%"></div>
+          <div id="sprint-bounty-tick" class="sprint-tick sprint-bounty-tick hidden" style="left:0%"></div>
+        </div>
       </div>
       <div class="sprint-hud-row sprint-ghost-row">
         <span id="sprint-ghost-label" class="sprint-hud-sublabel">👻 First Run — Setting Your Ghost Pace!</span>
@@ -147,6 +163,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=14"></script>
+  <script type="module" src="./src/main.js?v=15"></script>
 </body>
 </html>

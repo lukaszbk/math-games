@@ -1576,11 +1576,11 @@
   background: var(--bg-card);
   border: 2px solid var(--border-warm);
   border-radius: var(--radius-md);
-  padding: 9px 14px;
+  padding: 7px 14px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -1588,7 +1588,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sprint-hud-pills {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -1635,21 +1643,107 @@
   color: var(--coral-600);
 }
 
-.sprint-race-track {
+.sprint-status-pill.bounty {
+  background: #ECFDF5;
+  border-color: #10B981;
+  color: #065F46;
+}
+
+.sprint-status-pill.bounty.state-ahead,
+.sprint-status-pill.bounty.state-on-pace {
+  background: #D1FAE5;
+  border-color: #059669;
+  color: #065F46;
+}
+
+.sprint-status-pill.bounty.state-goal-met {
+  background: var(--gold-400);
+  border-color: var(--gold-600);
+  color: #451A03;
+}
+
+.sprint-status-pill.bounty.state-behind {
+  background: var(--gold-100);
+  border-color: var(--gold-500);
+  color: var(--gold-700);
+}
+
+.sprint-status-pill.bounty.state-missed {
+  background: var(--bg-subtle);
+  border-color: var(--border-warm);
+  color: var(--ink-500);
+}
+
+.sprint-race-stage {
   position: relative;
+  height: 46px;
+  margin: 1px 14px 0;
+}
+
+.sprint-marker-stems {
+  position: absolute;
+  left: 0;
+  top: 22px;
+  width: 100%;
   height: 14px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sprint-stem {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.sprint-stem-ghost {
+  stroke: var(--gold-600);
+}
+
+.sprint-stem-target {
+  stroke: var(--sky-600);
+}
+
+.sprint-stem-bounty,
+.sprint-stem-merged {
+  stroke: #059669;
+}
+
+.sprint-stem-bounty.state-missed {
+  opacity: 0.45;
+}
+
+.sprint-race-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12px;
+  z-index: 1;
   background: #E2E8F0;
   border-radius: 999px;
   overflow: visible;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
-  margin: 2px 8px;
 }
 
 .sprint-you-fill {
+  position: relative;
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--jade-600), var(--jade-500));
   transition: width 0.2s ease;
+}
+
+.sprint-you-fill.has-progress::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--ink-900);
+  opacity: 0.55;
 }
 
 .sprint-you-fill.state-behind {
@@ -1660,34 +1754,91 @@
   background: linear-gradient(90deg, var(--gold-500), var(--gold-400));
 }
 
+.sprint-tick {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 2.5px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 1px #FFFFFF;
+  pointer-events: none;
+}
+
+.sprint-ghost-tick {
+  background: var(--gold-600);
+  z-index: 2;
+}
+
+.sprint-target-tick {
+  background: var(--sky-600);
+  z-index: 3;
+}
+
+.sprint-target-tick.is-merged {
+  background: linear-gradient(180deg, var(--sky-600) 50%, #059669 50%);
+  z-index: 4;
+}
+
+.sprint-bounty-tick {
+  background: #059669;
+  z-index: 4;
+}
+
+.sprint-bounty-tick.state-missed {
+  opacity: 0.45;
+}
+
 .sprint-marker {
   position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  top: 0;
+  transform: translateX(-50%);
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   line-height: 1;
-  transition: left 0.15s linear;
+  white-space: nowrap;
   pointer-events: none;
 }
 
 .sprint-target-marker {
   background: #FFFFFF;
   border: 2px solid var(--sky-600);
-  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+  box-shadow: 0 2px 5px rgba(2, 132, 199, 0.28);
   z-index: 3;
 }
 
 .sprint-ghost-marker {
   background: #FEF3C7;
   border: 2px solid var(--gold-600);
-  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.3);
+  box-shadow: 0 2px 5px rgba(180, 83, 9, 0.25);
   z-index: 2;
+}
+
+.sprint-bounty-marker {
+  background: #ECFDF5;
+  border: 2px solid #059669;
+  box-shadow: 0 2px 5px rgba(5, 150, 105, 0.28);
+  z-index: 4;
+}
+
+.sprint-bounty-marker.state-missed {
+  opacity: 0.55;
+}
+
+.sprint-merged-marker {
+  width: 40px;
+  padding: 0 4px;
+  gap: 1px;
+  font-size: 0.78rem;
+  background: linear-gradient(90deg, #F0F9FF 50%, #ECFDF5 50%);
+  border: 2px solid #059669;
+  box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.4), 0 2px 5px rgba(5, 150, 105, 0.28);
+  z-index: 4;
 }
 
 @media (max-width: 620px) {
@@ -1698,7 +1849,23 @@
     padding: 4px 8px;
   }
   .sprint-pace-hud {
-    padding: 7px 10px;
-    gap: 5px;
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .sprint-race-stage {
+    height: 44px;
+    margin: 1px 10px 0;
+  }
+  .sprint-marker-stems {
+    top: 20px;
+  }
+  .sprint-marker {
+    width: 22px;
+    height: 22px;
+    font-size: 0.76rem;
+  }
+  .sprint-merged-marker {
+    width: 38px;
+    font-size: 0.72rem;
   }
 }

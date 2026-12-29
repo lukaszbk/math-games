@@ -20,6 +20,7 @@ import {
   getSprintMilestones,
   getUnlockedCompanions,
   isCompanionUnlocked,
+  layoutSprintMarkerRail,
   resolveStudyBuddyId
 } from '../progression.js';
 import {
@@ -49,6 +50,8 @@ export function createArenaController({
   let roundState = null;
   let fluencyTimer = null;
   let sprintTimer = null;
+  let sprintStageObserver = null;
+  let lastSprintMarkerState = null;
   let pendingUnlocks = [];
   let unlockBatchTotal = 0;
   let unlockBatchIndex = 0;
@@ -67,6 +70,136 @@ export function createArenaController({
       clearInterval(sprintTimer);
       sprintTimer = null;
     }
+    if (sprintStageObserver) {
+      sprintStageObserver.disconnect();
+      sprintStageObserver = null;
+    }
+    lastSprintMarkerState = null;
+  }
+
+  function setSprintStemCoords(stemEl, anchorPx, headPx, visible) {
+    if (!stemEl) return;
+    stemEl.classList.toggle('hidden', !visible);
+    if (visible && typeof stemEl.setAttribute === 'function') {
+      stemEl.setAttribute('x1', anchorPx.toFixed(1));
+      stemEl.setAttribute('x2', headPx.toFixed(1));
+    }
+  }
+
+  function syncSprintMarkerLayout(markerState = lastSprintMarkerState) {
+    if (!markerState) return;
+    lastSprintMarkerState = markerState;
+
+    const { showGhost, ghostPct, targetPct, showBounty, bountyPct, bountyMissed, merged } = markerState;
+    const stageEl = document.getElementById('sprint-race-stage');
+    const ghostMarker = document.getElementById('sprint-ghost-marker');
+    const targetMarker = document.getElementById('sprint-target-marker');
+    const bountyMarker = document.getElementById('sprint-bounty-marker');
+    const mergedMarker = document.getElementById('sprint-merged-marker');
+    const ghostTick = document.getElementById('sprint-ghost-tick');
+    const targetTick = document.getElementById('sprint-target-tick');
+    const bountyTick = document.getElementById('sprint-bounty-tick');
+    const ghostStem = document.getElementById('sprint-stem-ghost');
+    const targetStem = document.getElementById('sprint-stem-target');
+    const bountyStem = document.getElementById('sprint-stem-bounty');
+    const mergedStem = document.getElementById('sprint-stem-merged');
+
+    const showSeparateTarget = !merged;
+    const showSeparateBounty = showBounty && !merged;
+    const dimBounty = showSeparateBounty && bountyMissed;
+
+    ghostMarker?.classList.toggle('hidden', !showGhost);
+    targetMarker?.classList.toggle('hidden', !showSeparateTarget);
+    bountyMarker?.classList.toggle('hidden', !showSeparateBounty);
+    mergedMarker?.classList.toggle('hidden', !merged);
+
+    bountyMarker?.classList.toggle('state-missed', dimBounty);
+    bountyTick?.classList.toggle('state-missed', dimBounty);
+    bountyStem?.classList.toggle('state-missed', dimBounty);
+
+    if (ghostTick) {
+      ghostTick.classList.toggle('hidden', !showGhost);
+      if (showGhost) ghostTick.style.left = `${ghostPct.toFixed(2)}%`;
+    }
+    if (targetTick) {
+      targetTick.classList.toggle('is-merged', merged);
+      targetTick.style.left = `${targetPct.toFixed(2)}%`;
+    }
+    if (bountyTick) {
+      bountyTick.classList.toggle('hidden', !showSeparateBounty);
+      if (showSeparateBounty) bountyTick.style.left = `${bountyPct.toFixed(2)}%`;
+    }
+
+    const readWidth = (node, fallback) => (node && node.offsetWidth > 0 ? node.offsetWidth : fallback);
+    const items = [];
+    if (showGhost) {
+      items.push({ id: 'ghost', pct: ghostPct, widthPx: readWidth(ghostMarker, 24), order: 0 });
+    }
+    if (merged) {
+      items.push({ id: 'merged', pct: targetPct, widthPx: readWidth(mergedMarker, 40), order: 1 });
+    } else {
+      items.push({ id: 'target', pct: targetPct, widthPx: readWidth(targetMarker, 24), order: 1 });
+      if (showBounty) {
+        items.push({ id: 'bounty', pct: bountyPct, widthPx: readWidth(bountyMarker, 24), order: 2 });
+      }
+    }
+
+    const stageWidth = stageEl && typeof stageEl.getBoundingClientRect === 'function'
+      ? stageEl.getBoundingClientRect().width
+      : 0;
+
+    if (stageWidth > 0) {
+      const placed = layoutSprintMarkerRail(items, stageWidth, 4);
+      if (showGhost && ghostMarker && placed.ghost) {
+        ghostMarker.style.left = `${placed.ghost.headPx.toFixed(1)}px`;
+        setSprintStemCoords(ghostStem, placed.ghost.anchorPx, placed.ghost.headPx, true);
+      } else {
+        setSprintStemCoords(ghostStem, 0, 0, false);
+      }
+
+      if (merged && mergedMarker && placed.merged) {
+        mergedMarker.style.left = `${placed.merged.headPx.toFixed(1)}px`;
+        setSprintStemCoords(mergedStem, placed.merged.anchorPx, placed.merged.headPx, true);
+        setSprintStemCoords(targetStem, 0, 0, false);
+        setSprintStemCoords(bountyStem, 0, 0, false);
+      } else {
+        setSprintStemCoords(mergedStem, 0, 0, false);
+        if (targetMarker && placed.target) {
+          targetMarker.style.left = `${placed.target.headPx.toFixed(1)}px`;
+          setSprintStemCoords(targetStem, placed.target.anchorPx, placed.target.headPx, true);
+        } else {
+          setSprintStemCoords(targetStem, 0, 0, false);
+        }
+        if (showBounty && bountyMarker && placed.bounty) {
+          bountyMarker.style.left = `${placed.bounty.headPx.toFixed(1)}px`;
+          setSprintStemCoords(bountyStem, placed.bounty.anchorPx, placed.bounty.headPx, true);
+        } else {
+          setSprintStemCoords(bountyStem, 0, 0, false);
+        }
+      }
+      return;
+    }
+
+    if (showGhost && ghostMarker) ghostMarker.style.left = `${ghostPct.toFixed(1)}%`;
+    if (merged && mergedMarker) mergedMarker.style.left = `${targetPct.toFixed(1)}%`;
+    if (showSeparateTarget && targetMarker) targetMarker.style.left = `${targetPct.toFixed(1)}%`;
+    if (showSeparateBounty && bountyMarker) bountyMarker.style.left = `${bountyPct.toFixed(1)}%`;
+    setSprintStemCoords(ghostStem, 0, 0, false);
+    setSprintStemCoords(targetStem, 0, 0, false);
+    setSprintStemCoords(bountyStem, 0, 0, false);
+    setSprintStemCoords(mergedStem, 0, 0, false);
+  }
+
+  function ensureSprintStageObserver() {
+    if (typeof ResizeObserver === 'undefined' || sprintStageObserver) return;
+    const stageEl = document.getElementById('sprint-race-stage');
+    if (!stageEl) return;
+    sprintStageObserver = new ResizeObserver(() => {
+      if (roundState && roundState.isTimedSprint && lastSprintMarkerState) {
+        syncSprintMarkerLayout();
+      }
+    });
+    sprintStageObserver.observe(stageEl);
   }
 
   function renderSprintTopbarSkeleton() {
@@ -105,7 +238,9 @@ export function createArenaController({
       bestScore: roundState.prevBestScore,
       bestTimeMs: roundState.prevBestTimeMs || 0,
       sprintStyle: isRace ? 'race-to-target' : 'countdown',
-      goalLabel: isRace ? formatDurationClock(activeDurSec) : ''
+      goalLabel: isRace ? formatDurationClock(activeDurSec) : '',
+      bountyDurationSec: roundState.bountyDurationSec || 0,
+      bountyRewardCents: roundState.bountyRewardCents || 0
     });
 
     const clockEl = document.getElementById('sprint-clock-pill');
@@ -143,22 +278,26 @@ export function createArenaController({
     const youFill = document.getElementById('sprint-you-fill');
     if (youFill) {
       youFill.style.width = `${tel.youPct.toFixed(1)}%`;
-      youFill.className = `sprint-you-fill state-${tel.targetState}`;
+      youFill.className = `sprint-you-fill state-${tel.targetState}${tel.youPct > 0 ? ' has-progress' : ''}`;
     }
 
-    const targetMarker = document.getElementById('sprint-target-marker');
-    if (targetMarker) {
-      targetMarker.style.left = `${tel.targetPct.toFixed(1)}%`;
-    }
+    syncSprintMarkerLayout({
+      showGhost: roundState.prevBestPacePerMin > 0,
+      ghostPct: tel.ghostPct,
+      targetPct: tel.targetPct,
+      showBounty: Boolean(roundState.bountyDurationSec > 0),
+      bountyPct: tel.bountyPct,
+      bountyMissed: tel.bountyState === 'missed',
+      merged: Boolean(roundState.bountySameAsTarget)
+    });
 
-    const ghostMarker = document.getElementById('sprint-ghost-marker');
-    if (ghostMarker) {
-      if (roundState.prevBestPacePerMin > 0) {
-        ghostMarker.classList.remove('hidden');
-        ghostMarker.style.left = `${tel.ghostPct.toFixed(1)}%`;
-      } else {
-        ghostMarker.classList.add('hidden');
-      }
+    const bountyStatus = document.getElementById('sprint-bounty-status');
+    if (bountyStatus) {
+      const showSeparateBountyPill = Boolean(roundState.bountyDurationSec > 0 && !roundState.bountySameAsTarget);
+      bountyStatus.className = showSeparateBountyPill
+        ? `sprint-status-pill bounty state-${tel.bountyState}`
+        : 'sprint-status-pill bounty hidden';
+      bountyStatus.textContent = showSeparateBountyPill ? tel.bountyStatusText : '';
     }
 
     const targetStatus = document.getElementById('sprint-target-status');
@@ -1191,9 +1330,23 @@ export function createArenaController({
       const goalDurationSec = isRaceToTarget
         ? getRaceTargetDurationSec(gameSave, gameDef, modeMeta)
         : (modeMeta.goalDurationSec || durationSec);
+      const milestoneModeId = gameDef.milestoneModeId || gameDef.grandPrizeModeId || 'mix';
       const nextMilestone = isRaceToTarget
-        ? (modeId === (gameDef.milestoneModeId || 'mix') ? getNextTimeMilestone(gameSave, gameDef) : null)
+        ? (modeId === milestoneModeId ? getNextTimeMilestone(gameSave, gameDef) : null)
         : (modeId === (gameDef.grandPrizeModeId || 'mix') ? getNextSprintMilestone(gameSave, gameDef) : null);
+      const bountySummary = (isRaceToTarget && modeId === milestoneModeId)
+        ? getSavingsBountySummary(gameSave, gameDef)
+        : null;
+      const nextBounty = (
+        bountySummary &&
+        bountySummary.nextCheckpoint &&
+        bountySummary.nextCheckpoint.companion &&
+        typeof bountySummary.nextCheckpoint.companion.unlockTimeSec === 'number' &&
+        bountySummary.nextCheckpoint.companion.unlockTimeSec > 0
+      ) ? bountySummary.nextCheckpoint : null;
+      const bountyDurationSec = nextBounty ? nextBounty.companion.unlockTimeSec : 0;
+      const bountyRewardCents = nextBounty ? nextBounty.rewardCents : 0;
+      const bountySameAsTarget = Boolean(nextBounty && bountyDurationSec === goalDurationSec);
       const deck = gameDef.createSprintQuestionDeck(modeId);
       const firstQ = deck.nextQuestion();
       const sprintStat = (gameSave.sprintStats && gameSave.sprintStats[modeId]) || { bestScore: 0, bestPacePerMin: 0, bestTimeMs: 0 };
@@ -1213,6 +1366,10 @@ export function createArenaController({
         countUpClock,
         targetFacts,
         nextMilestone,
+        nextBounty,
+        bountyDurationSec,
+        bountyRewardCents,
+        bountySameAsTarget,
         startMs: now,
         endMs: isRaceToTarget ? Infinity : now + durationSec * 1000,
         finishMs: 0,
@@ -1230,18 +1387,26 @@ export function createArenaController({
       const targetLbl = document.getElementById('sprint-target-label');
       if (targetLbl) {
         if (isRaceToTarget) {
+          const bountySuffix = bountySameAsTarget ? ` • 💰 +${formatBountyCents(bountyRewardCents)}` : '';
           if (nextMilestone && typeof nextMilestone.unlockTimeSec === 'number') {
-            targetLbl.textContent = `🎯 Next Unlock (${nextMilestone.name}): ≤ ${formatDurationClock(nextMilestone.unlockTimeSec)}`;
+            targetLbl.textContent = `🎯 Next Unlock (${nextMilestone.name}): ≤ ${formatDurationClock(nextMilestone.unlockTimeSec)}${bountySuffix}`;
           } else if (nextMilestone && nextMilestone.unlockOnFirstCompletion) {
-            targetLbl.textContent = `🎯 100-Fact Goal: ≤ ${formatDurationClock(goalDurationSec)} (1st Clear → ${nextMilestone.name}!)`;
+            targetLbl.textContent = `🎯 100-Fact Goal: ≤ ${formatDurationClock(goalDurationSec)} (1st Clear → ${nextMilestone.name}!)${bountySuffix}`;
           } else {
-            targetLbl.textContent = `🎯 Race to ${targetFacts} • Goal ≤ ${formatDurationClock(goalDurationSec)}`;
+            targetLbl.textContent = `🎯 Race to ${targetFacts} • Goal ≤ ${formatDurationClock(goalDurationSec)}${bountySuffix}`;
           }
         } else {
           const paceGoal = Math.round(targetFacts / (goalDurationSec / 60));
           const nextSuffix = nextMilestone ? ` • Next: ⚔️ ≤ ${nextMilestone.milestoneLabel}` : '';
           targetLbl.textContent = `🎯 ${targetFacts} Facts in ${formatDurationClock(goalDurationSec)} (${paceGoal}/min Pace)${nextSuffix}`;
         }
+      }
+      if (nextBounty) {
+        const bountyTitle = `Next Savings Bonus: +${formatBountyCents(bountyRewardCents)} (≤ ${formatDurationClock(bountyDurationSec)} — ${nextBounty.companion.name})`;
+        const bountyMarker = document.getElementById('sprint-bounty-marker');
+        if (bountyMarker) bountyMarker.title = bountyTitle;
+        const mergedMarker = document.getElementById('sprint-merged-marker');
+        if (mergedMarker) mergedMarker.title = `Target Pace & ${bountyTitle}`;
       }
       renderSprintTopbarSkeleton();
     } else {
@@ -1259,6 +1424,7 @@ export function createArenaController({
     updateArenaTopControls();
     renderCurrentQuestion();
     if (roundState.isTimedSprint) {
+      ensureSprintStageObserver();
       tickSprintHud();
       sprintTimer = setInterval(tickSprintHud, 100);
     }

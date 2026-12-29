@@ -387,6 +387,139 @@ export function getRaceTargetDurationSec(gameSave, gameDef, modeMeta) {
   return gameDef.grandPrizeMaxTimeSec || fallback;
 }
 
+export function layoutSprintMarkerRail(items, trackWidthPx, gapPx = 4) {
+  const result = {};
+  if (!Array.isArray(items) || items.length === 0) return result;
+  const safeWidth = Math.max(0, Number(trackWidthPx) || 0);
+  if (safeWidth <= 0) return result;
+
+  const list = items
+    .map((item, idx) => {
+      const pct = Math.max(0, Math.min(100, Number(item.pct) || 0));
+      const widthPx = Math.max(1, Number(item.widthPx) || 24);
+      const anchorPx = (pct / 100) * safeWidth;
+      const half = Math.min(widthPx / 2, safeWidth / 2);
+      return {
+        id: item.id,
+        pct,
+        widthPx,
+        order: typeof item.order === 'number' ? item.order : idx,
+        anchorPx,
+        headPx: Math.max(half, Math.min(safeWidth - half, anchorPx))
+      };
+    })
+    .sort((a, b) => (a.anchorPx - b.anchorPx) || (a.order - b.order));
+
+  const totalWidth = list.reduce((sum, item) => sum + item.widthPx, 0);
+  if (list.length > 1 && totalWidth >= safeWidth) {
+    const step = safeWidth / list.length;
+    list.forEach((item, idx) => {
+      item.headPx = step * (idx + 0.5);
+    });
+  } else if (list.length > 1) {
+    const maxEvenGap = (safeWidth - totalWidth) / (list.length - 1);
+    const effectiveGap = Math.max(0, Math.min(Math.max(0, Number(gapPx) || 0), maxEvenGap));
+
+    for (let pass = 0; pass < 16; pass++) {
+      let moved = false;
+      for (let i = 0; i < list.length - 1; i++) {
+        const a = list[i];
+        const b = list[i + 1];
+        const minDist = (a.widthPx + b.widthPx) / 2 + effectiveGap;
+        const dist = b.headPx - a.headPx;
+        if (dist < minDist) {
+          const push = (minDist - dist) / 2;
+          a.headPx -= push;
+          b.headPx += push;
+          moved = true;
+        }
+      }
+      for (let i = 0; i < list.length; i++) {
+        const lo = i === 0
+          ? list[i].widthPx / 2
+          : list[i - 1].headPx + (list[i - 1].widthPx + list[i].widthPx) / 2 + effectiveGap;
+        if (list[i].headPx < lo) {
+          list[i].headPx = lo;
+          moved = true;
+        }
+      }
+      for (let i = list.length - 1; i >= 0; i--) {
+        const hi = i === list.length - 1
+          ? safeWidth - list[i].widthPx / 2
+          : list[i + 1].headPx - (list[i].widthPx + list[i + 1].widthPx) / 2 - effectiveGap;
+        if (list[i].headPx > hi) {
+          list[i].headPx = hi;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+  }
+
+  for (const item of list) {
+    result[item.id] = {
+      id: item.id,
+      pct: item.pct,
+      anchorPx: item.anchorPx,
+      headPx: item.headPx
+    };
+  }
+  return result;
+}
+
+function computeBountyPace({ safeSolved, safeTarget, elapsedSec, bountyDurationSec, bountyRewardCents }) {
+  const safeBountySec = Math.max(0, Number(bountyDurationSec) || 0);
+  if (safeBountySec <= 0) {
+    return {
+      bountyExpectedByNow: 0,
+      bountyDelta: 0,
+      bountyPct: 0,
+      bountyState: 'none',
+      bountyStatusText: ''
+    };
+  }
+  const bountyExpectedByNow = (elapsedSec / safeBountySec) * safeTarget;
+  const bountyDelta = safeSolved - bountyExpectedByNow;
+  const bountyPct = Math.min(100, (elapsedSec / safeBountySec) * 100);
+  const amt = formatBountyCents(bountyRewardCents);
+  const clock = formatDurationClock(safeBountySec);
+
+  let bountyState;
+  let bountyStatusText;
+  if (safeSolved >= safeTarget) {
+    if (elapsedSec <= safeBountySec) {
+      bountyState = 'goal-met';
+      bountyStatusText = `💰 +${amt} Earned!`;
+    } else {
+      bountyState = 'missed';
+      bountyStatusText = `💰 +${amt} (≤ ${clock})`;
+    }
+  } else if (elapsedSec > safeBountySec) {
+    bountyState = 'missed';
+    bountyStatusText = `💰 +${amt} past ${clock}`;
+  } else if (elapsedSec < 3 && safeSolved === 0) {
+    bountyState = 'ready';
+    bountyStatusText = `💰 +${amt} ≤ ${clock}`;
+  } else if (bountyDelta >= 0.6) {
+    bountyState = 'ahead';
+    bountyStatusText = `💰 +${amt} (+${bountyDelta.toFixed(1)})`;
+  } else if (bountyDelta <= -0.6) {
+    bountyState = 'behind';
+    bountyStatusText = `💰 +${amt} (−${Math.abs(bountyDelta).toFixed(1)})`;
+  } else {
+    bountyState = 'on-pace';
+    bountyStatusText = `💰 +${amt} on pace`;
+  }
+
+  return {
+    bountyExpectedByNow,
+    bountyDelta,
+    bountyPct,
+    bountyState,
+    bountyStatusText
+  };
+}
+
 export function computeSprintPaceTelemetry({
   correctSolved = 0,
   elapsedMs = 0,
@@ -398,7 +531,9 @@ export function computeSprintPaceTelemetry({
   bestScore = 0,
   bestTimeMs = 0,
   sprintStyle = 'countdown',
-  goalLabel = ''
+  goalLabel = '',
+  bountyDurationSec = 0,
+  bountyRewardCents = 0
 }) {
   const safeDuration = Math.max(1, Number(durationSec) || 300);
   const safeGoalDuration = Math.max(1, Number(goalDurationSec) || safeDuration);
@@ -472,6 +607,8 @@ export function computeSprintPaceTelemetry({
       ghostStatusText = `🤝 Neck & neck with Best (${derivedBestPace.toFixed(1)}/min)!`;
     }
 
+    const bountyPace = computeBountyPace({ safeSolved, safeTarget, elapsedSec, bountyDurationSec, bountyRewardCents });
+
     return {
       elapsedSec,
       remainingMs,
@@ -487,7 +624,8 @@ export function computeSprintPaceTelemetry({
       ghostDelta,
       ghostPct,
       ghostState,
-      ghostStatusText
+      ghostStatusText,
+      ...bountyPace
     };
   }
 
@@ -561,6 +699,8 @@ export function computeSprintPaceTelemetry({
     ghostStatusText = `🤝 Neck & neck with Best (${safeBestPace.toFixed(1)}/min)!`;
   }
 
+  const bountyPace = computeBountyPace({ safeSolved, safeTarget, elapsedSec, bountyDurationSec, bountyRewardCents });
+
   return {
     elapsedSec,
     remainingMs,
@@ -578,7 +718,8 @@ export function computeSprintPaceTelemetry({
     ghostDelta,
     ghostPct,
     ghostState,
-    ghostStatusText
+    ghostStatusText,
+    ...bountyPace
   };
 }
 
