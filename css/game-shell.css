@@ -1068,9 +1068,45 @@ body[data-theme="wand"] .featured-mix-banner {
   color: #FECACA;
 }
 
+.speed-ladder-tier-label {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #CBD5E1;
+  margin-top: 2px;
+}
+
+.speed-ladder-tier-label.is-warrior {
+  color: #A7F3D0;
+  margin-top: 4px;
+}
+
 .ladder-pill.is-mythic.unlocked {
   background: linear-gradient(135deg, #DC2626, #F59E0B);
   border-color: #FEF08A;
+  color: #FFFFFF;
+}
+
+.ladder-pill.is-warrior {
+  border-color: rgba(52, 211, 153, 0.48);
+  color: #D1FAE5;
+}
+
+.ladder-pill.is-warrior.unlocked {
+  background: linear-gradient(135deg, #059669, #0D9488);
+  border-color: #6EE7B7;
+  color: #FFFFFF;
+}
+
+.ladder-pill.is-starclan {
+  border-color: #A78BFA;
+  color: #EDE9FE;
+}
+
+.ladder-pill.is-starclan.unlocked {
+  background: linear-gradient(135deg, #4F46E5, #7C3AED);
+  border-color: #FDE68A;
   color: #FFFFFF;
 }
 
@@ -1100,6 +1136,18 @@ body[data-theme="wand"] .featured-mix-banner {
   color: #991B1B;
 }
 
+.milestone-time-pill.milestone-warrior {
+  background: #ECFDF5;
+  border-color: #10B981;
+  color: #065F46;
+}
+
+.milestone-time-pill.milestone-starclan {
+  background: #EDE9FE;
+  border-color: #7C3AED;
+  color: #4C1D95;
+}
+
 .dragon-card.milestone-goal {
   border-color: var(--gold-500);
   box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
@@ -1108,6 +1156,16 @@ body[data-theme="wand"] .featured-mix-banner {
 .dragon-card.milestone-mythic {
   border-color: #EF4444;
   box-shadow: 0 6px 20px rgba(239, 68, 68, 0.22);
+}
+
+.dragon-card.milestone-warrior {
+  border-color: #10B981;
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.16);
+}
+
+.dragon-card.milestone-starclan {
+  border-color: #7C3AED;
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.28);
 }
 
 /* ================= SAVINGS ACCOUNT TREASURE JAR & CHECKPOINTS ================= */

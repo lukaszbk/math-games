@@ -163,12 +163,17 @@ test('Faction parsing and extraction covers all 9 games including hybrids, Multi
   assert.deepEqual(parseCompanionFactions(''), []);
   assert.deepEqual(parseCompanionFactions(null), []);
 
-  // Multiplication Facts includes Diablo II Sanctuary factions plus NightWing & IceWing
+  // Multiplication Facts includes Diablo II Sanctuary factions, Warrior Cats Clans, plus NightWing & IceWing
   assert.deepEqual(getCompanionFactions(MULTIPLICATION_FACTS_GAME), [
     'Sanctuary Monsters',
     'Sanctuary Heroes',
     'High Heavens',
     'Mythic Bosses',
+    'ThunderClan',
+    'ShadowClan',
+    'RiverClan',
+    'WindClan',
+    'StarClan',
     'NightWing',
     'IceWing'
   ]);

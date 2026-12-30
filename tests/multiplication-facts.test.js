@@ -31,7 +31,7 @@ import { createArenaController } from '../src/shared/views/arena-view.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-test('Multiplication Facts is registered in grade3 with 4-minute goal, Colossal Darkstalker, and 18 Diablo II milestones (4:55 -> 3:30)', () => {
+test('Multiplication Facts is registered in grade3 with 4-minute goal, Colossal Darkstalker, 18 Diablo II (4:55 -> 3:30) and 18 Warrior Cats (3:25 -> 2:00) milestones', () => {
   assert.ok(GAMES.some(g => g.id === 'multiplication-facts'));
   assert.equal(getGameById('multiplication-facts'), MULTIPLICATION_FACTS_GAME);
   assert.equal(MULTIPLICATION_FACTS_GAME.assignedProfileId, 'grade3');
@@ -44,10 +44,12 @@ test('Multiplication Facts is registered in grade3 with 4-minute goal, Colossal 
   assert.equal(MULTIPLICATION_FACTS_GAME.goalDurationSec, 240);
   assert.equal(MULTIPLICATION_FACTS_GAME.goalChampionId, 'd2_tyrael');
   assert.equal(MULTIPLICATION_FACTS_GAME.mythicChampionId, 'd2_diablo');
+  assert.equal(MULTIPLICATION_FACTS_GAME.ultimateChampionId, 'wc_firestar');
+  assert.equal(MULTIPLICATION_FACTS_GAME.ultimateDurationSec, 120);
   assert.equal(MULTIPLICATION_FACTS_GAME.stopAtGoalFacts, true);
 
-  // 20 total companions: Moonwatcher + Darkstalker (5:00) + 18 Diablo II milestones (4:55 -> 3:30)
-  assert.equal(MULTIPLICATION_FACTS_GAME.companions.length, 20);
+  // 38 total companions: Moonwatcher + Darkstalker (5:00) + 18 Diablo II (4:55 -> 3:30) + 18 Warrior Cats (3:25 -> 2:00)
+  assert.equal(MULTIPLICATION_FACTS_GAME.companions.length, 38);
   const seenIds = new Set();
   MULTIPLICATION_FACTS_GAME.companions.forEach((c, idx) => {
     assert.ok(!seenIds.has(c.id), `Duplicate companion id: ${c.id}`);
@@ -60,13 +62,15 @@ test('Multiplication Facts is registered in grade3 with 4-minute goal, Colossal 
 
   const starter = MULTIPLICATION_FACTS_GAME.companions.find(c => c.id === 'moonwatcher_coach');
   const colossal = MULTIPLICATION_FACTS_GAME.companions.find(c => c.id === 'colossal_darkstalker');
+  const tawnypelt = MULTIPLICATION_FACTS_GAME.companions.find(c => c.id === 'wc_tawnypelt');
   assert.ok(starter && starter.isColossal === false && starter.milestoneSec === null);
   assert.ok(colossal && colossal.isColossal === true && colossal.milestoneSec === 300);
   assert.equal(colossal.image, './assets/multiplication-facts/colossal_darkstalker.jpg');
+  assert.ok(tawnypelt && tawnypelt.name === 'Tawnypelt' && tawnypelt.milestoneSec === 205 && tawnypelt.tribe === 'ShadowClan');
 
-  // Verify exact 5-second milestone sequence: 300, 295, 290, ..., 210
+  // Verify exact 5-second milestone sequence: 300, 295, 290, ..., 120 (37 milestones)
   const milestones = getSprintMilestones(MULTIPLICATION_FACTS_GAME);
-  assert.equal(milestones.length, 19);
+  assert.equal(milestones.length, 37);
   for (let i = 0; i < milestones.length; i++) {
     assert.equal(milestones[i].milestoneSec, 300 - i * 5);
   }
@@ -74,11 +78,16 @@ test('Multiplication Facts is registered in grade3 with 4-minute goal, Colossal 
   assert.equal(milestones[1].id, 'd2_quill_rat');
   assert.equal(milestones.find(m => m.milestoneSec === 240).id, 'd2_tyrael');
   assert.equal(milestones.find(m => m.milestoneSec === 215).id, 'd2_cow_king');
-  assert.equal(milestones[milestones.length - 1].id, 'd2_diablo');
+  assert.equal(milestones.find(m => m.milestoneSec === 210).id, 'd2_diablo');
+  assert.equal(milestones.find(m => m.milestoneSec === 205).id, 'wc_tawnypelt');
+  assert.equal(milestones.find(m => m.milestoneSec === 180).id, 'wc_cinderpelt');
+  assert.equal(milestones.find(m => m.milestoneSec === 150).id, 'wc_brambleclaw');
+  assert.equal(milestones[milestones.length - 1].id, 'wc_firestar');
 
   assert.equal(formatSprintTimeMs(240000), '4:00.0');
   assert.equal(formatSprintTimeMs(235400), '3:55.4');
   assert.equal(formatSprintTimeMs(210000), '3:30.0');
+  assert.equal(formatSprintTimeMs(120000), '2:00.0');
 });
 
 test('createSprintQuestionDeck covers exact 1..12 pools and avoids consecutive identical/commuted repeats across 300+ draws', () => {
@@ -293,7 +302,7 @@ test('applySprintCompletion unlocks Darkstalker at 5:00 and Diablo II milestones
   assert.ok(r359.breakdown.some(b => b.val === '+3 ⭐'));
   assert.equal(getNextSprintMilestone(save, MULTIPLICATION_FACTS_GAME).id, 'd2_duriel');
 
-  // 100 facts in 3:30.0 (210000ms) unlocks all remaining milestones through Cow King (3:35) and Diablo (3:30)
+  // 100 facts in 3:30.0 (210000ms) unlocks remaining Diablo II milestones through Cow King (3:35) and Diablo (3:30)
   const r330 = applySprintCompletion({
     gameSave: save,
     gameDef: MULTIPLICATION_FACTS_GAME,
@@ -313,23 +322,77 @@ test('applySprintCompletion unlocks Darkstalker at 5:00 and Diablo II milestones
     'd2_diablo'
   ]);
   assert.equal(save.unlockedDragons.length, 20);
-  assert.equal(getNextSprintMilestone(save, MULTIPLICATION_FACTS_GAME), null);
+  assert.equal(getNextSprintMilestone(save, MULTIPLICATION_FACTS_GAME).id, 'wc_tawnypelt');
   assert.equal(save.sprintStats.mix.bestHundredMs, 210000);
 
-  // Backup round-trip and normalization preserve sprintStats & all 20 unlocks
+  // 100 facts in 3:25.0 (205000ms) unlocks ONLY Tawnypelt (3:25)
+  const r325 = applySprintCompletion({
+    gameSave: save,
+    gameDef: MULTIPLICATION_FACTS_GAME,
+    modeId: 'mix',
+    correctSolved: 100,
+    attempted: 100,
+    durationSec: 300,
+    elapsedMs: 205000,
+    hundredthFactMs: 205000
+  });
+  assert.deepEqual(r325.pendingUnlocks.map(c => c.id), ['wc_tawnypelt']);
+  assert.equal(getNextSprintMilestone(save, MULTIPLICATION_FACTS_GAME).id, 'wc_ravenpaw');
+
+  // 100 facts in 3:00.0 (180000ms) unlocks Ravenpaw -> Cinderpelt (5 cats)
+  const r300 = applySprintCompletion({
+    gameSave: save,
+    gameDef: MULTIPLICATION_FACTS_GAME,
+    modeId: 'mix',
+    correctSolved: 100,
+    attempted: 100,
+    durationSec: 300,
+    elapsedMs: 180000,
+    hundredthFactMs: 180000
+  });
+  assert.deepEqual(r300.pendingUnlocks.map(c => c.id), [
+    'wc_ravenpaw',
+    'wc_graystripe',
+    'wc_sandstorm',
+    'wc_silverstream',
+    'wc_cinderpelt'
+  ]);
+  assert.equal(getNextSprintMilestone(save, MULTIPLICATION_FACTS_GAME).id, 'wc_brightheart');
+
+  // 100 facts in 2:00.0 (120000ms) unlocks all remaining 12 Warrior Cats through Firestar (2:00)
+  const r200 = applySprintCompletion({
+    gameSave: save,
+    gameDef: MULTIPLICATION_FACTS_GAME,
+    modeId: 'mix',
+    correctSolved: 100,
+    attempted: 100,
+    durationSec: 300,
+    elapsedMs: 120000,
+    hundredthFactMs: 120000
+  });
+  assert.equal(r200.pendingUnlocks.length, 12);
+  assert.equal(r200.pendingUnlocks[0].id, 'wc_brightheart');
+  assert.equal(r200.pendingUnlocks[r200.pendingUnlocks.length - 1].id, 'wc_firestar');
+  assert.equal(save.unlockedDragons.length, 38);
+  assert.equal(getNextSprintMilestone(save, MULTIPLICATION_FACTS_GAME), null);
+  assert.equal(save.sprintStats.mix.bestHundredMs, 120000);
+
+  // Backup round-trip and normalization preserve sprintStats & all 38 unlocks
   const code = encodeBackupCode(family);
   const restored = importBackupPayload(code, createDefaultFamilyState(GAMES), GAMES);
   assert.equal(restored.ok, true);
   const restoredSave = getGameSave(restored.familyState, 'grade3', MULTIPLICATION_FACTS_GAME);
   assert.equal(restoredSave.sprintStats.mix.bestScore, 100);
-  assert.equal(restoredSave.sprintStats.mix.bestHundredMs, 210000);
-  assert.equal(restoredSave.unlockedDragons.length, 20);
+  assert.equal(restoredSave.sprintStats.mix.bestHundredMs, 120000);
+  assert.equal(restoredSave.unlockedDragons.length, 38);
   assert.ok(restoredSave.unlockedDragons.includes('d2_tyrael'));
   assert.ok(restoredSave.unlockedDragons.includes('d2_cow_king'));
   assert.ok(restoredSave.unlockedDragons.includes('d2_diablo'));
+  assert.ok(restoredSave.unlockedDragons.includes('wc_tawnypelt'));
+  assert.ok(restoredSave.unlockedDragons.includes('wc_firestar'));
 
   const normalized = normalizeFamilyState(restored.familyState, GAMES);
-  assert.equal(getGameSave(normalized, 'grade3', MULTIPLICATION_FACTS_GAME).unlockedDragons.length, 20);
+  assert.equal(getGameSave(normalized, 'grade3', MULTIPLICATION_FACTS_GAME).unlockedDragons.length, 38);
 });
 
 test('Multiplication Facts hub and arcade views render Sanctuary Speed Ladder cleanly across locked, partial, and complete states', () => {
@@ -351,6 +414,10 @@ test('Multiplication Facts hub and arcade views render Sanctuary Speed Ladder cl
   assert.ok(container.innerHTML.includes('4:55'));
   assert.ok(container.innerHTML.includes('4:00'));
   assert.ok(container.innerHTML.includes('3:30'));
+  assert.ok(container.innerHTML.includes('3:25'));
+  assert.ok(container.innerHTML.includes('3:00'));
+  assert.ok(container.innerHTML.includes('2:00'));
+  assert.ok(container.innerHTML.includes('Warrior Cats Clans'));
 
   // Partial progress (4:42 -> unlocks Darkstalker, Quill Rat, Rakanishu, Lightning Scarab)
   applySprintCompletion({
@@ -383,7 +450,30 @@ test('Multiplication Facts hub and arcade views render Sanctuary Speed Ladder cl
     games: GAMES
   });
   assert.ok(arcadeContainer.innerHTML.includes('4:42.0'));
-  assert.ok(arcadeContainer.innerHTML.includes('5 / 20'));
+  assert.ok(arcadeContainer.innerHTML.includes('5 / 38'));
+
+  // After breaking 3:30, next milestone is Tawnypelt (3:25)
+  applySprintCompletion({
+    gameSave: save,
+    gameDef: MULTIPLICATION_FACTS_GAME,
+    modeId: 'mix',
+    correctSolved: 100,
+    attempted: 100,
+    durationSec: 300,
+    elapsedMs: 210000,
+    hundredthFactMs: 210000
+  });
+  renderGameHubShell({
+    container,
+    gameDef: MULTIPLICATION_FACTS_GAME,
+    gameSave: save,
+    profile,
+    soundOn: true,
+    currentTab: 'sanctuary',
+    activeFilter: 'All'
+  });
+  assert.ok(container.innerHTML.includes('Tawnypelt'));
+  assert.ok(container.innerHTML.includes('3:25'));
 });
 
 test('Timed sprint auto-submits immediately on correct numpad input without pressing Check, while allowing Backspace on typos', () => {
@@ -480,6 +570,8 @@ test('Timed sprint auto-submits immediately on correct numpad input without pres
 
     controller.startRound('mix');
     assert.ok(elements.get('question-stage').innerHTML.includes('7 × 8'));
+    // Before 4:00 is unlocked, target pace stays at 4:00 (25/min)
+    assert.ok(elements.get('sprint-target-label').textContent.includes('4:00'));
 
     // Card 1 (7×8=56): tap '5' then '6' -> auto-submits and advances to 12×12 without pressing Check
     controller.handleAction({ dataset: { action: 'press-digit', digit: '5' } });
@@ -508,6 +600,22 @@ test('Timed sprint auto-submits immediately on correct numpad input without pres
     controller.handleAction({ dataset: { action: 'press-digit', digit: '9' } });
     assert.equal(elements.get('sprint-score-pill').textContent, '✅ 3 / 100');
 
+    controller.resetRound();
+
+    // After unlocking through 3:30 (Diablo), target pace dynamically ratchets to 3:25 (Tawnypelt)
+    applySprintCompletion({
+      gameSave,
+      gameDef: MULTIPLICATION_FACTS_GAME,
+      modeId: 'mix',
+      correctSolved: 100,
+      attempted: 100,
+      durationSec: 300,
+      elapsedMs: 210000,
+      hundredthFactMs: 210000
+    });
+    controller.startRound('mix');
+    assert.ok(elements.get('sprint-target-label').textContent.includes('3:25'));
+    assert.ok(elements.get('sprint-target-label').textContent.includes('Tawnypelt'));
     controller.resetRound();
   } finally {
     if (prevDoc === undefined) delete globalThis.document;

@@ -80,7 +80,7 @@ export const MIX_META = {
   countUpClock: true,
   unlocksGrandPrize: true,
   bannerTitle: '⚡ 100-Fact 4-Minute Gauntlet (All Tables 1–12)',
-  bannerDesc: 'Race to finish <strong>100 facts in under 4:00</strong>! Beat 5:00 to awaken <strong>King Darkstalker</strong>, then unlock <strong>18 Diablo II heroes &amp; monsters</strong> every 5 seconds from <strong>4:55 down to 3:30</strong>!',
+  bannerDesc: 'Race to finish <strong>100 facts in under 4:00</strong>! Beat 5:00 to awaken <strong>King Darkstalker</strong>, unlock <strong>18 Diablo II rewards</strong> (4:55→3:30), then unlock <strong>18 Warrior Cats heroes</strong> every 5 seconds from <strong>3:25 down to 2:00</strong>!',
   ctaLabel: 'Start 100-Fact Gauntlet →'
 };
 

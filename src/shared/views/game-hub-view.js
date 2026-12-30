@@ -41,6 +41,8 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
   const bestMixTimeStr = bestMixTimeMs > 0 ? formatDurationClock(Math.floor(bestMixTimeMs / 1000)) : '—';
   const sprintMilestones = isTimedSprint ? getSprintMilestones(gameDef) : [];
   const hasMultiMilestones = sprintMilestones.length > 1;
+  const fastestMilestone = hasMultiMilestones ? sprintMilestones[sprintMilestones.length - 1] : null;
+  const fastestLabel = fastestMilestone ? fastestMilestone.milestoneLabel : '3:30';
   const nextMilestone = hasMultiMilestones ? getNextSprintMilestone(gameSave, gameDef) : null;
   const prizeUnlocked = gameDef.grandPrizeId ? isCompanionUnlocked(gameSave, gameDef.grandPrizeId) : false;
   const prizeComp = gameDef.companions.find(c => c.id === gameDef.grandPrizeId) || gameDef.companions[gameDef.companions.length - 1];
@@ -88,7 +90,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
       peekAllUnlocked = false;
     } else {
       progressPct = 100;
-      nextCaption = `🔥 Ultimate 3:30 Champion! All ${gameDef.companions.length} Rewards Unlocked!`;
+      nextCaption = `🌌 Ultimate ${fastestLabel} Champion! All ${gameDef.companions.length} Rewards Unlocked!`;
       peekImg = gameDef.companions[gameDef.companions.length - 1].image;
       peekAllUnlocked = true;
     }
@@ -160,7 +162,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
         <div class="mini-track"><div class="mini-fill" style="width:${Math.min(100, Math.round((unlocked.length / gameDef.companions.length) * 100))}%"></div></div>
         <span style="font-size:0.8rem; font-weight:700; color:rgba(255,255,255,0.92);">Next: ≤ ${escapeHtml(nextMilestone.milestoneLabel)} → ${escapeHtml(nextMilestone.name)}</span>
       `
-      : `<span style="font-size:0.86rem; font-weight:800; color:#FDE68A;">🔥 All ${gameDef.companions.length} Sanctuary Milestones Conquered (≤ 3:30)! ✨</span>`;
+      : `<span style="font-size:0.86rem; font-weight:800; color:#FDE68A;">🌌 All ${gameDef.companions.length} Speed Milestones Conquered (≤ ${escapeHtml(fastestLabel)})! ✨</span>`;
   } else if (isTimedSprint) {
     mixMastered = prizeUnlocked || best5m >= grandGoal;
     mixRecordText = mixStat.rounds === 0
@@ -530,12 +532,20 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
     const modeMeta = getModeMeta(gameDef, c.modeId);
     const kindEmoji = c.kind === 'Cat' ? '🐱' : (c.kind === 'Power' ? '⚡' : (c.kind === 'Skill' ? '🥋' : (c.kind === 'Object / Person' ? '🤡' : '💎')));
     const isMilestoneCard = Boolean(isTimedSprint && c.milestoneSec);
+    const isStarClanCard = Boolean(c.isUltimateChampion || c.milestoneTier === 'starclan');
+    const isWarriorCard = c.milestoneTier === 'warrior';
     const milestoneCardClass = c.isGoalChampion
       ? ' milestone-goal'
-      : (c.isMythicChampion ? ' milestone-mythic' : '');
+      : (c.isMythicChampion
+        ? ' milestone-mythic'
+        : (isStarClanCard ? ' milestone-starclan' : (isWarriorCard ? ' milestone-warrior' : '')));
     const milestoneBadgeText = c.isGoalChampion
       ? `✨ ≤ ${c.milestoneLabel} GOAL`
-      : (c.isMythicChampion ? `🔥 ≤ ${c.milestoneLabel} MYTHIC` : `⏱️ ≤ ${c.milestoneLabel}`);
+      : (c.isMythicChampion
+        ? `🔥 ≤ ${c.milestoneLabel} MYTHIC`
+        : (isStarClanCard
+          ? `🌌 ≤ ${c.milestoneLabel} STARCLAN`
+          : (isWarriorCard ? `🐾 ≤ ${c.milestoneLabel}` : `⏱️ ≤ ${c.milestoneLabel}`)));
 
     if (isUnl) {
       let actionBtnHTML;
@@ -625,7 +635,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
             <span class="tribe-pill">${escapeHtml(c.tribe)}</span>
             <span class="milestone-time-pill${milestoneCardClass}">${escapeHtml(milestoneBadgeText)}</span>
           </div>
-          <h3 class="dragon-name">${c.isGoalChampion ? '??? • 4:00 Goal' : (c.isMythicChampion ? '??? • 3:30 Mythic' : '???')}</h3>
+          <h3 class="dragon-name">${c.isGoalChampion ? '??? • 4:00 Goal' : (c.isMythicChampion ? '??? • 3:30 Mythic' : (isStarClanCard ? `??? • ${escapeHtml(c.milestoneLabel)} StarClan` : '???'))}</h3>
           <p class="dragon-bio">Finish <strong>100 facts in ≤ ${escapeHtml(c.milestoneLabel)}</strong> in the 100-Fact Gauntlet to unlock this ${escapeHtml(c.tribe)} reward!${shaveHint}</p>
           <button type="button" class="locked-quest-btn" data-action="start-round" data-mode-id="${escapeHtml(grandModeId)}">⚡ Run Gauntlet →</button>
         </div>
@@ -823,7 +833,7 @@ export function renderGameHubShell({ container, gameDef, gameSave, profile, soun
       </div>
       ${typeof gameDef.renderSanctuaryOverviewHTML === 'function' ? gameDef.renderSanctuaryOverviewHTML(gameSave, gameDef) : ''}
       ${colossalSectionHTML}
-      ${colossalCompanions.length > 0 && regularCompanions.length > 0 ? `<h3 class="sanctuary-subhead">${isRaceSprint ? raceLadderSubhead : (hasMultiMilestones ? '⚔️ Diablo II Speed Milestones (4:55 → 3:30) &amp; Study Coach' : '🌟 Your Study Coach')}</h3>` : ''}
+      ${colossalCompanions.length > 0 && regularCompanions.length > 0 ? `<h3 class="sanctuary-subhead">${isRaceSprint ? raceLadderSubhead : (hasMultiMilestones ? (gameDef.milestonesSubhead || '⚔️ Diablo II Speed Milestones (4:55 → 3:30) &amp; Study Coach') : '🌟 Your Study Coach')}</h3>` : ''}
       <div id="dragons-grid" class="dragons-grid">
         ${companionsGridHTML}
       </div>

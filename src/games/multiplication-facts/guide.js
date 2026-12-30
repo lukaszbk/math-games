@@ -13,7 +13,8 @@ export const GUIDE_HTML = `
           &nbsp;&nbsp;– <strong>≤ 5:00</strong> → Awaken <strong>Colossal King Darkstalker</strong> 🐉<br/>
           &nbsp;&nbsp;– <strong>4:55 → 4:05</strong> → Unlock Diablo II Critters, Deckard Cain &amp; all 7 Heroes every 5 seconds!<br/>
           &nbsp;&nbsp;– <strong>≤ 4:00 Goal</strong> → Summon <strong>Archangel Tyrael</strong> ✨<br/>
-          &nbsp;&nbsp;– <strong>3:55 → 3:30</strong> → Unlock Duriel, Arreat Ancients, Mephisto, Baal, <strong>The Cow King (3:35)</strong> &amp; <strong>Diablo (3:30)</strong>! 🔥
+          &nbsp;&nbsp;– <strong>3:55 → 3:30</strong> → Unlock Duriel, Arreat Ancients, Mephisto, Baal, <strong>The Cow King (3:35)</strong> &amp; <strong>Diablo (3:30)</strong>! 🔥<br/>
+          &nbsp;&nbsp;– <strong>3:25 → 2:00</strong> → Unlock 18 <strong>Warrior Cats</strong> legends across ThunderClan, ShadowClan, RiverClan, WindClan &amp; StarClan — from <strong>Tawnypelt (3:25)</strong> through <strong>Cinderpelt (3:00)</strong> and <strong>Brambleclaw (2:30)</strong> all the way to <strong>Firestar (2:00)</strong>! 🐾🌌
       </div>
     </article>
 

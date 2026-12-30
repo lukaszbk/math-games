@@ -643,10 +643,8 @@ export function computeSprintPaceTelemetry({
   const targetPct = Math.min(100, (elapsedSec / safeGoalDuration) * 100);
 
   let goalPaceLabel;
-  if (safeTarget === 100 && safeGoalDuration === 240) {
-    goalPaceLabel = '100-in-4:00';
-  } else if (safeTarget === 100 && safeGoalDuration === 300) {
-    goalPaceLabel = '100-in-5:00';
+  if (safeTarget === 100 && safeGoalDuration > 0) {
+    goalPaceLabel = `100-in-${formatDurationClock(safeGoalDuration)}`;
   } else {
     goalPaceLabel = `${Math.round(safeTarget / (safeGoalDuration / 60))}/min`;
   }
@@ -899,6 +897,14 @@ export function applySprintCompletion({
   if (pacePerMin >= 25) {
     starsEarned += 1;
     breakdown.push({ label: '🔥 4-Minute Goal Pace (25+ facts/min!)', val: '+1 ⭐' });
+  }
+  if (pacePerMin >= 33.33) {
+    starsEarned += 1;
+    breakdown.push({ label: '🐾 Sub-3:00 Warrior Pace (33+ facts/min!)', val: '+1 ⭐' });
+  }
+  if (pacePerMin >= 50) {
+    starsEarned += 1;
+    breakdown.push({ label: '🌌 2-Minute StarClan Pace (50+ facts/min!)', val: '+1 ⭐' });
   }
   if (modeId === gameDef.grandPrizeModeId && safeSolved >= goalFacts) {
     if (gameDef.goalDurationSec && completionMs > 0 && completionMs <= gameDef.goalDurationSec * 1000) {

@@ -787,6 +787,8 @@ export function createArenaController({
     const modeMeta = getModeMeta(gameDef, companion.modeId);
     const isColossal = Boolean(companion.isColossal);
     const isMilestone = Boolean(companion.milestoneSec) && !isColossal;
+    const isStarClan = isMilestone && Boolean(companion.isUltimateChampion || companion.milestoneTier === 'starclan');
+    const isWarrior = isMilestone && (companion.milestoneTier === 'warrior' || isStarClan);
     const isWand = gameDef.unlockPodType === 'wand';
     const isRaceSprint = gameDef.sprintStyle === 'race-to-target';
     const batchSuffix = unlockBatchTotal > 1 ? ` (${unlockBatchIndex + 1} of ${unlockBatchTotal})` : '';
@@ -805,6 +807,10 @@ export function createArenaController({
         milestoneEl.textContent = `⚔️ FIRST 100-FACT CLEAR COMPLETE! ⚔️${batchSuffix}`;
       } else if (isRaceSprint && typeof companion.unlockTimeSec === 'number') {
         milestoneEl.textContent = `⏱️ ${formatDurationClock(companion.unlockTimeSec)} SPEED MILESTONE CONQUERED! ⚔️${batchSuffix}`;
+      } else if (isStarClan) {
+        milestoneEl.textContent = `🌌 ${companion.milestoneLabel} ULTIMATE STARCLAN LEGEND CONQUERED! 🌌${batchSuffix}`;
+      } else if (isWarrior) {
+        milestoneEl.textContent = `🐾 ${companion.milestoneLabel} WARRIOR CATS MILESTONE CONQUERED! 🐾${batchSuffix}`;
       } else if (isMilestone && companion.isMythicChampion) {
         milestoneEl.textContent = `🔥 3:30 MYTHIC SPEEDRUN CONQUERED! 🔥${batchSuffix}`;
       } else if (isMilestone && companion.isGoalChampion) {
@@ -827,6 +833,8 @@ export function createArenaController({
         tapPromptEl.textContent = '👆 Tap the ancient animus scroll to awaken King Darkstalker!';
       } else if (isRaceSprint) {
         tapPromptEl.textContent = `👆 Tap the glowing Horadric gem to summon your new ${gameDef.companionNoun.toLowerCase()}!`;
+      } else if (isWarrior) {
+        tapPromptEl.textContent = '👆 Tap the glowing Moonstone to welcome your Warrior Cat!';
       } else if (isMilestone) {
         tapPromptEl.textContent = '👆 Tap the glowing Town Portal to summon your Diablo II reward!';
       } else if (isWand) {
@@ -848,9 +856,13 @@ export function createArenaController({
             ? `${companion.tribe} • ${companion.isAutoMilestone ? 'Auto-Unlocked!' : (companion.kind || modeMeta.title)}`
             : `${companion.tribe} • ${modeMeta.icon} ${modeMeta.title}`)));
     document.getElementById('unlock-heading').textContent = isMilestone
-      ? (companion.isMythicChampion
-        ? '🔥 The Mythic Portal Blazes Open!'
-        : (companion.isGoalChampion ? '✨ Heaven’s Portal Opens!' : '🌀 A Sanctuary Town Portal Opens!'))
+      ? (isStarClan
+        ? '🌌 Silverpelt Blazes for the Ultimate Legend!'
+        : (isWarrior
+          ? '🌙 The Moonstone Shines Bright!'
+          : (companion.isMythicChampion
+            ? '🔥 The Mythic Portal Blazes Open!'
+            : (companion.isGoalChampion ? '✨ Heaven’s Portal Opens!' : '🌀 A Sanctuary Town Portal Opens!'))))
       : (isWand
         ? (companion.isCat ? '🪄 A Mystery Cat Shadow Appears!' : (gameDef.unlockHeading || '🪄 Wave the Magic Training Wand!'))
         : (gameDef.unlockHeading || `A ${gameDef.companionNoun} Egg Is Hatching!`));
@@ -861,7 +873,11 @@ export function createArenaController({
       if (isWand && typeof gameDef.renderUnlockPodHTML === 'function') {
         podEl.innerHTML = gameDef.renderUnlockPodHTML(companion);
       } else if (isMilestone) {
-        podEl.textContent = companion.isMythicChampion ? '🔥' : (companion.isGoalChampion ? '✨' : '🌀');
+        podEl.textContent = isStarClan
+          ? '🌌'
+          : (isWarrior
+            ? '🐾'
+            : (companion.isMythicChampion ? '🔥' : (companion.isGoalChampion ? '✨' : '🌀')));
       } else {
         podEl.textContent = gameDef.unlockPodEmoji || '✨';
       }
@@ -871,11 +887,15 @@ export function createArenaController({
       ? '👑 Colossal Grand Champion Awakened! 👑'
       : (isRaceSprint
         ? `⚔️ ${companion.milestoneLabel || 'Milestone'} Legend Summoned! ⚔️`
-        : (isMilestone
-          ? `⚔️ ${companion.milestoneLabel} Sanctuary Reward Unlocked! ⚔️`
-          : (isWand
-            ? (companion.isCat ? '✨ New Hero Cat Joined! ✨' : `✨ New ${companion.kind || 'Prize'} Unlocked! ✨`)
-            : `✨ New ${gameDef.companionNoun} Unlocked! ✨`)));
+        : (isStarClan
+          ? `🌌 Ultimate ${companion.milestoneLabel} StarClan Legend Unlocked! 🌌`
+          : (isWarrior
+            ? `🐾 ${companion.milestoneLabel} Warrior Cat Unlocked! 🐾`
+            : (isMilestone
+              ? `⚔️ ${companion.milestoneLabel} Sanctuary Reward Unlocked! ⚔️`
+              : (isWand
+                ? (companion.isCat ? '✨ New Hero Cat Joined! ✨' : `✨ New ${companion.kind || 'Prize'} Unlocked! ✨`)
+                : `✨ New ${gameDef.companionNoun} Unlocked! ✨`)))));
     document.getElementById('unlock-dragon-name').textContent = companion.name;
     document.getElementById('unlock-dragon-tribe').textContent = isColossal
       ? `${companion.scaleLabel || companion.tribe} • ${companion.tribe}`
@@ -932,6 +952,8 @@ export function createArenaController({
         makeBuddyBtn.textContent = companion.isCat
           ? `🐱 Make ${companion.name} My Study Buddy!`
           : `🐱 Train with ${companion.ownerCatName || 'Crew'}!`;
+      } else if (isWarrior) {
+        makeBuddyBtn.textContent = `🐾 Make ${companion.name} My Study Buddy!`;
       } else if (isMilestone) {
         makeBuddyBtn.textContent = `⚔️ Make ${companion.name} My Study Buddy!`;
       } else if (isColossal) {
@@ -1106,16 +1128,26 @@ export function createArenaController({
     }
 
     const goalMs = (gameDef.goalDurationSec || goalDurationSec || durationSec) * 1000;
+    const milestones = getSprintMilestones(gameDef);
+    const fastestMilestone = milestones[milestones.length - 1] || null;
+    const fastestSec = fastestMilestone ? fastestMilestone.milestoneSec : 210;
+    const fastestLabel = fastestMilestone ? fastestMilestone.milestoneLabel : '3:30';
     const mythicSec = 210;
     const paceGoal = Math.round(targetFacts / ((goalDurationSec || durationSec) / 60));
 
     let headline = 'Great Fluency Practice!';
-    if (modeId === grandModeId && correctSolved >= targetFacts && completion.completionMs > 0 && completion.completionMs <= mythicSec * 1000) {
+    if (modeId === grandModeId && correctSolved >= targetFacts && completion.completionMs > 0 && fastestSec < mythicSec && completion.completionMs <= fastestSec * 1000) {
+      headline = `ULTIMATE ${fastestLabel} STARCLAN LEGEND!! 🌌`;
+    } else if (modeId === grandModeId && correctSolved >= targetFacts && completion.completionMs > 0 && fastestSec < mythicSec && completion.completionMs <= 180 * 1000) {
+      headline = 'SUB-3:00 WARRIOR CLAN MASTER!! 🐾';
+    } else if (modeId === grandModeId && correctSolved >= targetFacts && completion.completionMs > 0 && fastestSec < mythicSec && completion.completionMs < mythicSec * 1000) {
+      headline = 'WARRIOR CATS SPEEDRUN UNLOCKED!! 🐾';
+    } else if (modeId === grandModeId && correctSolved >= targetFacts && completion.completionMs > 0 && completion.completionMs <= mythicSec * 1000) {
       headline = 'MYTHIC 3:30 LEGEND!! 🔥';
     } else if (modeId === grandModeId && correctSolved >= targetFacts && completion.completionMs > 0 && completion.completionMs <= goalMs) {
       headline = 'UNDER 4 MINUTES CONQUERED!! ✨';
     } else if (pendingUnlocks.length > 0) {
-      headline = 'New Sanctuary Milestone Unlocked!! ⚔️';
+      headline = 'New Speed Milestone Unlocked!! ⚔️';
     } else if (modeId === grandModeId && correctSolved >= targetFacts) {
       headline = '100 Facts Completed!! 🏆';
     } else if (completion.isNewBestScore && correctSolved > 0) {
@@ -1164,14 +1196,13 @@ export function createArenaController({
     const grandStat = (gameSave.sprintStats && gameSave.sprintStats[grandModeId]) || { bestScore: 0, bestHundredMs: 0 };
     const best5m = grandStat.bestScore || 0;
     const bestHundredMs = grandStat.bestHundredMs || 0;
-    const milestones = getSprintMilestones(gameDef);
     const nextMilestone = getNextSprintMilestone(gameSave, gameDef);
     const unlockedCount = getUnlockedCompanions(gameSave, gameDef).length;
 
     if (milestones.length > 1) {
       if (!nextMilestone) {
         fillEl.style.width = '100%';
-        capEl.textContent = `🔥 All ${gameDef.companions.length} Rewards Unlocked down to 3:30!! Best 100-Fact Time: ${bestHundredMs > 0 ? formatSprintTimeMs(bestHundredMs) : '≤ 3:30'}!`;
+        capEl.textContent = `🌌 All ${gameDef.companions.length} Rewards Unlocked down to ${fastestLabel}!! Best 100-Fact Time: ${bestHundredMs > 0 ? formatSprintTimeMs(bestHundredMs) : `≤ ${fastestLabel}`}!`;
         suggestWrap.innerHTML = '';
       } else if (best5m < grandGoal && nextMilestone.id === gameDef.grandPrizeId) {
         fillEl.style.width = `${Math.min(100, (best5m / grandGoal) * 100).toFixed(1)}%`;
@@ -1327,13 +1358,22 @@ export function createArenaController({
       const stopAtTargetFacts = Boolean(modeMeta.stopAtTargetFacts);
       const countUpClock = Boolean(modeMeta.countUpClock);
       const targetFacts = modeMeta.targetFacts || 100;
-      const goalDurationSec = isRaceToTarget
-        ? getRaceTargetDurationSec(gameSave, gameDef, modeMeta)
-        : (modeMeta.goalDurationSec || durationSec);
       const milestoneModeId = gameDef.milestoneModeId || gameDef.grandPrizeModeId || 'mix';
       const nextMilestone = isRaceToTarget
         ? (modeId === milestoneModeId ? getNextTimeMilestone(gameSave, gameDef) : null)
         : (modeId === (gameDef.grandPrizeModeId || 'mix') ? getNextSprintMilestone(gameSave, gameDef) : null);
+      const sprintMilestones = !isRaceToTarget ? getSprintMilestones(gameDef) : [];
+      const baseGoalSec = modeMeta.goalDurationSec || durationSec;
+      const fastestMilestoneSec = sprintMilestones.length > 0
+        ? sprintMilestones[sprintMilestones.length - 1].milestoneSec
+        : baseGoalSec;
+      const goalDurationSec = isRaceToTarget
+        ? getRaceTargetDurationSec(gameSave, gameDef, modeMeta)
+        : (modeId === (gameDef.grandPrizeModeId || 'mix') && sprintMilestones.length > 1
+          ? (nextMilestone
+            ? Math.min(baseGoalSec, nextMilestone.milestoneSec)
+            : Math.min(baseGoalSec, fastestMilestoneSec))
+          : baseGoalSec);
       const bountySummary = (isRaceToTarget && modeId === milestoneModeId)
         ? getSavingsBountySummary(gameSave, gameDef)
         : null;
@@ -1397,7 +1437,15 @@ export function createArenaController({
           }
         } else {
           const paceGoal = Math.round(targetFacts / (goalDurationSec / 60));
-          const nextSuffix = nextMilestone ? ` • Next: ⚔️ ≤ ${nextMilestone.milestoneLabel}` : '';
+          const nextIcon = nextMilestone
+            ? (nextMilestone.isUltimateChampion || nextMilestone.milestoneTier === 'starclan'
+              ? '🌌'
+              : (nextMilestone.milestoneTier === 'warrior' ? '🐾' : '⚔️'))
+            : '⚔️';
+          const nextNameHint = nextMilestone && (nextMilestone.milestoneTier === 'warrior' || nextMilestone.milestoneTier === 'starclan')
+            ? ` (${nextMilestone.name})`
+            : '';
+          const nextSuffix = nextMilestone ? ` • Next: ${nextIcon} ≤ ${nextMilestone.milestoneLabel}${nextNameHint}` : '';
           targetLbl.textContent = `🎯 ${targetFacts} Facts in ${formatDurationClock(goalDurationSec)} (${paceGoal}/min Pace)${nextSuffix}`;
         }
       }
