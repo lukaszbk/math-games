@@ -430,7 +430,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_ravenpaw',
-    image: './assets/multiplication-facts/warrior-cats/02_ravenpaw.jpg',
+    image: './assets/multiplication-facts/warrior-cats/02_ravenpaw.jpg?v=2',
     orderNum: 22,
     modeId: 'mix',
     name: 'Ravenpaw',
@@ -450,7 +450,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_graystripe',
-    image: './assets/multiplication-facts/warrior-cats/03_graystripe.jpg',
+    image: './assets/multiplication-facts/warrior-cats/03_graystripe.jpg?v=2',
     orderNum: 23,
     modeId: 'mix',
     name: 'Graystripe',
@@ -470,7 +470,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_sandstorm',
-    image: './assets/multiplication-facts/warrior-cats/04_sandstorm.jpg',
+    image: './assets/multiplication-facts/warrior-cats/04_sandstorm.jpg?v=2',
     orderNum: 24,
     modeId: 'mix',
     name: 'Sandstorm',
@@ -490,7 +490,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_silverstream',
-    image: './assets/multiplication-facts/warrior-cats/05_silverstream.jpg',
+    image: './assets/multiplication-facts/warrior-cats/05_silverstream.jpg?v=2',
     orderNum: 25,
     modeId: 'mix',
     name: 'Silverstream',
@@ -530,7 +530,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_brightheart',
-    image: './assets/multiplication-facts/warrior-cats/07_brightheart.jpg',
+    image: './assets/multiplication-facts/warrior-cats/07_brightheart.jpg?v=2',
     orderNum: 27,
     modeId: 'mix',
     name: 'Brightheart',
@@ -550,7 +550,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_tallstar',
-    image: './assets/multiplication-facts/warrior-cats/08_tallstar.jpg',
+    image: './assets/multiplication-facts/warrior-cats/08_tallstar.jpg?v=2',
     orderNum: 28,
     modeId: 'mix',
     name: 'Tallstar',
@@ -570,7 +570,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_crowfeather',
-    image: './assets/multiplication-facts/warrior-cats/09_crowfeather.jpg',
+    image: './assets/multiplication-facts/warrior-cats/09_crowfeather.jpg?v=2',
     orderNum: 29,
     modeId: 'mix',
     name: 'Crowfeather',
@@ -590,7 +590,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_squirrelflight',
-    image: './assets/multiplication-facts/warrior-cats/10_squirrelflight.jpg',
+    image: './assets/multiplication-facts/warrior-cats/10_squirrelflight.jpg?v=2',
     orderNum: 30,
     modeId: 'mix',
     name: 'Squirrelflight',
@@ -610,7 +610,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_leafpool',
-    image: './assets/multiplication-facts/warrior-cats/11_leafpool.jpg',
+    image: './assets/multiplication-facts/warrior-cats/11_leafpool.jpg?v=2',
     orderNum: 31,
     modeId: 'mix',
     name: 'Leafpool',
@@ -630,7 +630,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_brambleclaw',
-    image: './assets/multiplication-facts/warrior-cats/12_brambleclaw.jpg',
+    image: './assets/multiplication-facts/warrior-cats/12_brambleclaw.jpg?v=2',
     orderNum: 32,
     modeId: 'mix',
     name: 'Brambleclaw',
@@ -650,7 +650,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_mistystar',
-    image: './assets/multiplication-facts/warrior-cats/13_mistystar.jpg',
+    image: './assets/multiplication-facts/warrior-cats/13_mistystar.jpg?v=2',
     orderNum: 33,
     modeId: 'mix',
     name: 'Mistystar',
@@ -670,7 +670,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_yellowfang',
-    image: './assets/multiplication-facts/warrior-cats/14_yellowfang.jpg',
+    image: './assets/multiplication-facts/warrior-cats/14_yellowfang.jpg?v=2',
     orderNum: 34,
     modeId: 'mix',
     name: 'Yellowfang',
@@ -690,7 +690,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_jayfeather',
-    image: './assets/multiplication-facts/warrior-cats/15_jayfeather.jpg',
+    image: './assets/multiplication-facts/warrior-cats/15_jayfeather.jpg?v=2',
     orderNum: 35,
     modeId: 'mix',
     name: 'Jayfeather',
@@ -710,7 +710,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_lionblaze',
-    image: './assets/multiplication-facts/warrior-cats/16_lionblaze.jpg',
+    image: './assets/multiplication-facts/warrior-cats/16_lionblaze.jpg?v=2',
     orderNum: 36,
     modeId: 'mix',
     name: 'Lionblaze',
@@ -730,7 +730,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_bluestar',
-    image: './assets/multiplication-facts/warrior-cats/17_bluestar.jpg',
+    image: './assets/multiplication-facts/warrior-cats/17_bluestar.jpg?v=2',
     orderNum: 37,
     modeId: 'mix',
     name: 'Bluestar',
@@ -750,7 +750,7 @@ export const COMPANIONS = [
   },
   {
     id: 'wc_firestar',
-    image: './assets/multiplication-facts/warrior-cats/18_firestar.jpg',
+    image: './assets/multiplication-facts/warrior-cats/18_firestar.jpg?v=2',
     orderNum: 38,
     modeId: 'mix',
     name: 'Firestar',
