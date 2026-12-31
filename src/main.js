@@ -14,11 +14,11 @@ import {
   saveFamilyState,
   setSuperSpecialDeviceEnabled
 } from './shared/storage.js';
-import { renderArcadeView } from './shared/views/arcade-view.js?v=17';
-import { renderGameHubShell } from './shared/views/game-hub-view.js?v=17';
-import { createArenaController } from './shared/views/arena-view.js?v=17';
-import { createParentsController } from './shared/views/parents-view.js?v=17';
-import { createSuperMeowController } from './games/super-meow-training/controller.js?v=17';
+import { renderArcadeView } from './shared/views/arcade-view.js?v=18';
+import { renderGameHubShell } from './shared/views/game-hub-view.js?v=18';
+import { createArenaController } from './shared/views/arena-view.js?v=18';
+import { createParentsController } from './shared/views/parents-view.js?v=18';
+import { createSuperMeowController } from './games/super-meow-training/controller.js?v=18';
 
 let familyState = loadFamilyState(GAMES);
 let deviceSettings = loadDeviceSettings(GAMES);

@@ -18,10 +18,12 @@ import {
   getSprintMilestones
 } from '../src/shared/progression.js';
 import {
+  FAMILY_STORAGE_KEY,
   createDefaultFamilyState,
   encodeBackupCode,
   getGameSave,
   importBackupPayload,
+  loadFamilyState,
   normalizeFamilyState
 } from '../src/shared/storage.js';
 import { renderGameHubShell } from '../src/shared/views/game-hub-view.js';
@@ -621,4 +623,86 @@ test('Timed sprint auto-submits immediately on correct numpad input without pres
     if (prevDoc === undefined) delete globalThis.document;
     else globalThis.document = prevDoc;
   }
+});
+
+test('Retroactively unlocks newly added Warrior Cats milestones for pre-update 3:04 record across normalize, load, and backup import', () => {
+  const preUpdateUnlocked = MULTIPLICATION_FACTS_GAME.companions
+    .filter(c => c.milestoneSec === null || c.milestoneSec >= 210)
+    .map(c => c.id);
+  assert.equal(preUpdateUnlocked.length, 20);
+
+  const rawFamily = createDefaultFamilyState(GAMES);
+  rawFamily.profiles[0].name = 'Hanna';
+  const rawSave = rawFamily.saves.grade3['multiplication-facts'];
+  rawSave.unlockedDragons = preUpdateUnlocked.slice();
+  rawSave.sprintStats.mix.bestScore = 100;
+  rawSave.sprintStats.mix.bestHundredMs = 184200; // 3:04.2
+
+  // 1) normalizeFamilyState retroactively unlocks 3:25 -> 3:05 (5 Warrior Cats), keeping 3:00 Cinderpelt locked
+  const normalized = normalizeFamilyState(rawFamily, GAMES);
+  const normSave = getGameSave(normalized, 'grade3', MULTIPLICATION_FACTS_GAME);
+  assert.equal(normSave.unlockedDragons.length, 25);
+  assert.ok(normSave.unlockedDragons.includes('wc_tawnypelt'));
+  assert.ok(normSave.unlockedDragons.includes('wc_ravenpaw'));
+  assert.ok(normSave.unlockedDragons.includes('wc_graystripe'));
+  assert.ok(normSave.unlockedDragons.includes('wc_sandstorm'));
+  assert.ok(normSave.unlockedDragons.includes('wc_silverstream'));
+  assert.equal(normSave.unlockedDragons.includes('wc_cinderpelt'), false);
+  assert.equal(normSave.unlockedDragons.includes('wc_firestar'), false);
+  assert.equal(getNextSprintMilestone(normSave, MULTIPLICATION_FACTS_GAME).id, 'wc_cinderpelt');
+
+  // Hub sanctuary view reflects 3:04.2 record with Cinderpelt (3:00, shave 4.2s) as next milestone
+  const container = { innerHTML: '' };
+  renderGameHubShell({
+    container,
+    gameDef: MULTIPLICATION_FACTS_GAME,
+    gameSave: normSave,
+    profile: normalized.profiles[0],
+    soundOn: true,
+    currentTab: 'sanctuary',
+    activeFilter: 'All'
+  });
+  assert.ok(container.innerHTML.includes('3:04.2'));
+  assert.ok(container.innerHTML.includes('Cinderpelt'));
+  assert.ok(container.innerHTML.includes('4.2s'));
+  assert.equal(container.innerHTML.includes('shave <strong>0.1s</strong>'), false);
+
+  // 2) loadFamilyState reconciles and persists upgraded unlocks back to storage
+  const store = new Map([[FAMILY_STORAGE_KEY, JSON.stringify(rawFamily)]]);
+  let setCalls = 0;
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => {
+      setCalls++;
+      store.set(k, String(v));
+    }
+  };
+  const loaded = loadFamilyState(GAMES, mockStorage);
+  assert.equal(setCalls, 1);
+  assert.equal(getGameSave(loaded, 'grade3', MULTIPLICATION_FACTS_GAME).unlockedDragons.length, 25);
+  const persisted = JSON.parse(store.get(FAMILY_STORAGE_KEY));
+  assert.equal(persisted.saves.grade3['multiplication-facts'].unlockedDragons.length, 25);
+  assert.ok(persisted.saves.grade3['multiplication-facts'].unlockedDragons.includes('wc_silverstream'));
+
+  // Loading again does not re-write storage when already reconciled
+  loadFamilyState(GAMES, mockStorage);
+  assert.equal(setCalls, 1);
+
+  // 3) Backup import of pre-update save also backfills all 5 Warrior Cats
+  const code = encodeBackupCode(rawFamily);
+  const imported = importBackupPayload(code, createDefaultFamilyState(GAMES), GAMES);
+  assert.equal(imported.ok, true);
+  const impSave = getGameSave(imported.familyState, 'grade3', MULTIPLICATION_FACTS_GAME);
+  assert.equal(impSave.unlockedDragons.length, 25);
+  assert.ok(impSave.unlockedDragons.includes('wc_silverstream'));
+  assert.equal(impSave.unlockedDragons.includes('wc_cinderpelt'), false);
+
+  // 4) Guard: save with bestHundredMs === 0 unlocks nothing extra
+  const emptyFamily = createDefaultFamilyState(GAMES);
+  emptyFamily.saves.grade3['multiplication-facts'].sprintStats.mix.bestHundredMs = 0;
+  const normEmpty = normalizeFamilyState(emptyFamily, GAMES);
+  assert.deepEqual(
+    getGameSave(normEmpty, 'grade3', MULTIPLICATION_FACTS_GAME).unlockedDragons,
+    ['moonwatcher_coach']
+  );
 });

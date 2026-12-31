@@ -313,6 +313,64 @@ export function getNextSprintMilestone(gameSave, gameDef) {
   return getSprintMilestones(gameDef).find(c => !isCompanionUnlocked(gameSave, c.id)) || null;
 }
 
+export function reconcileSprintMilestones(gameSave, gameDef) {
+  if (!gameSave || !gameDef || gameDef.gameType !== 'timed-sprint') return [];
+  if (!Array.isArray(gameSave.unlockedDragons)) {
+    gameSave.unlockedDragons = [];
+  }
+
+  const newlyUnlocked = [];
+  if (gameDef.sprintStyle === 'race-to-target') {
+    const milestoneModeId = gameDef.milestoneModeId || gameDef.grandPrizeModeId || 'mix';
+    const sprintStat = gameSave.sprintStats && gameSave.sprintStats[milestoneModeId];
+    const bestTimeMs = (sprintStat && typeof sprintStat.bestTimeMs === 'number' && sprintStat.bestTimeMs > 0)
+      ? sprintStat.bestTimeMs
+      : 0;
+    if (bestTimeMs <= 0) return newlyUnlocked;
+
+    const bestSec = Math.floor(bestTimeMs / 1000);
+    const starterIds = new Set(getStarterUnlockedIds(gameDef));
+    const ordered = (gameDef.companions || [])
+      .slice()
+      .sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0));
+    ordered.forEach(c => {
+      if (starterIds.has(c.id) || isCompanionUnlocked(gameSave, c.id)) return;
+      const qualifiesFirst = Boolean(c.unlockOnFirstCompletion);
+      const qualifiesTime = typeof c.unlockTimeSec === 'number' && bestSec <= c.unlockTimeSec;
+      if (qualifiesFirst || qualifiesTime) {
+        gameSave.unlockedDragons.push(c.id);
+        newlyUnlocked.push(c);
+      }
+    });
+    return newlyUnlocked;
+  }
+
+  const grandModeId = gameDef.grandPrizeModeId || 'mix';
+  const sprintStat = gameSave.sprintStats && gameSave.sprintStats[grandModeId];
+  const bestHundredMs = (sprintStat && typeof sprintStat.bestHundredMs === 'number' && sprintStat.bestHundredMs > 0)
+    ? sprintStat.bestHundredMs
+    : 0;
+  if (bestHundredMs <= 0) return newlyUnlocked;
+
+  const milestones = getSprintMilestones(gameDef);
+  if (milestones.length > 0) {
+    for (const m of milestones) {
+      if (bestHundredMs <= m.milestoneSec * 1000 && !isCompanionUnlocked(gameSave, m.id)) {
+        gameSave.unlockedDragons.push(m.id);
+        newlyUnlocked.push(m);
+      }
+    }
+  } else if (gameDef.grandPrizeId) {
+    const maxSec = gameDef.grandPrizeDurationSec || 300;
+    if (bestHundredMs <= maxSec * 1000 && !isCompanionUnlocked(gameSave, gameDef.grandPrizeId)) {
+      gameSave.unlockedDragons.push(gameDef.grandPrizeId);
+      const prize = (gameDef.companions || []).find(c => c.id === gameDef.grandPrizeId);
+      if (prize) newlyUnlocked.push(prize);
+    }
+  }
+  return newlyUnlocked;
+}
+
 export function formatBountyCents(cents) {
   const safe = Math.max(0, Math.round(Number(cents) || 0));
   return `$${(safe / 100).toFixed(2)}`;

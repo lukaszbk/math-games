@@ -2,7 +2,8 @@ import {
   getModeCompanions,
   getStarterUnlockedIds,
   getTrainableCompanions,
-  isSelectableBuddy
+  isSelectableBuddy,
+  reconcileSprintMilestones
 } from './progression.js';
 
 export const FAMILY_STORAGE_KEY = 'math_arcade_save_v1';
@@ -171,6 +172,8 @@ export function normalizeAndMigrateGameSave(parsed, gameDef) {
     merged.v1LegacyStars = typeof parsed.v1LegacyStars === 'number' ? parsed.v1LegacyStars : 0;
   }
 
+  reconcileSprintMilestones(merged, gameDef);
+
   // Clamp banks to 0..9 and zero out completed queues
   if (gameDef.progressionType === 'sequential') {
     allModeIds.forEach(m => {
@@ -282,13 +285,40 @@ function getBrowserStorage() {
   return null;
 }
 
+function didReconcileTimedSprintUnlocks(rawFamily, normalizedFamily, gamesList) {
+  if (!rawFamily || typeof rawFamily !== 'object' || !rawFamily.saves || typeof rawFamily.saves !== 'object') {
+    return false;
+  }
+  for (const p of normalizedFamily.profiles) {
+    const pRaw = rawFamily.saves[p.id];
+    if (!pRaw || typeof pRaw !== 'object') continue;
+    for (const g of gamesList) {
+      if (g.gameType !== 'timed-sprint') continue;
+      const rawSave = pRaw[g.id];
+      if (!rawSave || !Array.isArray(rawSave.unlockedDragons)) continue;
+      const normSave = normalizedFamily.saves[p.id] && normalizedFamily.saves[p.id][g.id];
+      if (!normSave || !Array.isArray(normSave.unlockedDragons)) continue;
+      const rawSet = new Set(rawSave.unlockedDragons);
+      if (normSave.unlockedDragons.some(id => !rawSet.has(id))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function loadFamilyState(gamesList, storage = getBrowserStorage()) {
   if (!storage) return createDefaultFamilyState(gamesList);
 
   try {
     const rawFamily = storage.getItem(FAMILY_STORAGE_KEY);
     if (rawFamily) {
-      return normalizeFamilyState(JSON.parse(rawFamily), gamesList);
+      const parsedFamily = JSON.parse(rawFamily);
+      const normalized = normalizeFamilyState(parsedFamily, gamesList);
+      if (didReconcileTimedSprintUnlocks(parsedFamily, normalized, gamesList)) {
+        saveFamilyState(normalized, storage);
+      }
+      return normalized;
     }
 
     // Automatic non-destructive migration from legacy single-HTML save

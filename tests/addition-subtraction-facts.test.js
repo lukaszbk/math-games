@@ -636,3 +636,21 @@ test('Arena controller renders auto-spread sprint rail with merged, separate, an
     else globalThis.document = prevDoc;
   }
 });
+
+test('normalizeFamilyState retroactively reconciles race-to-target milestones from saved bestTimeMs', () => {
+  const rawFamily = createDefaultFamilyState(GAMES);
+  const rawSave = rawFamily.saves.grade1['addition-subtraction-facts'];
+  rawSave.unlockedDragons = ['01_deckard_cain'];
+  rawSave.sprintStats.mix.bestTimeMs = 865200; // 14:25
+
+  const normalized = normalizeFamilyState(rawFamily, GAMES);
+  const normSave = getGameSave(normalized, 'grade1', ADDITION_SUBTRACTION_FACTS_GAME);
+  assert.deepEqual(normSave.unlockedDragons, [
+    '01_deckard_cain',
+    '02_fallen',
+    '03_amazon',
+    '04_skeleton_warrior',
+    '05_charsi'
+  ]);
+  assert.equal(getNextTimeMilestone(normSave, ADDITION_SUBTRACTION_FACTS_GAME).id, '06_blood_raven');
+});
