@@ -9,6 +9,8 @@ import {
 export const FAMILY_STORAGE_KEY = 'math_arcade_save_v1';
 export const DEVICE_SETTINGS_KEY = 'math_arcade_device_v1';
 export const SUPER_SPECIAL_DEVICE_KEY = 'math_arcade_super_special_device_v1';
+export const SUPER_MEOW_2_DEVICE_KEY = 'math_arcade_super_meow2_device_v1';
+export const SUPER_MEOW_2_SECRET_COMBO = ['logo', 'grade3', 'grade1', 'sound', 'sound', 'logo'];
 export const LEGACY_WINGS_KEY = 'wings_of_math_save_v1';
 export const PARENT_PIN = '885174';
 export const PROFILE_AVATAR_OPTIONS = ['🐉', '🐶', '🦄', '🦉', '🦊', '🦁', '🐼', '🚀', '🌟'];
@@ -436,6 +438,56 @@ export function setSuperSpecialDeviceEnabled(enabled, storage = getBrowserStorag
     }
   } catch (_) {}
   return Boolean(enabled);
+}
+
+export function isSuperMeow2DeviceEnabled(storage = getBrowserStorage()) {
+  if (!storage) return false;
+  try {
+    return storage.getItem(SUPER_MEOW_2_DEVICE_KEY) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+export function setSuperMeow2DeviceEnabled(enabled, storage = getBrowserStorage()) {
+  if (!storage) return Boolean(enabled);
+  try {
+    if (enabled) {
+      storage.setItem(SUPER_MEOW_2_DEVICE_KEY, '1');
+    } else if (typeof storage.removeItem === 'function') {
+      storage.removeItem(SUPER_MEOW_2_DEVICE_KEY);
+    } else {
+      storage.setItem(SUPER_MEOW_2_DEVICE_KEY, '0');
+    }
+  } catch (_) {}
+  return Boolean(enabled);
+}
+
+export function createSecretComboTracker({
+  sequence = SUPER_MEOW_2_SECRET_COMBO,
+  windowMs = 10000
+} = {}) {
+  let entries = [];
+  return {
+    tap(token, now = Date.now()) {
+      entries = entries.filter(e => (now - e.ts) <= windowMs);
+      entries.push({ token: String(token), ts: now });
+      if (entries.length > sequence.length) {
+        entries = entries.slice(entries.length - sequence.length);
+      }
+      if (entries.length === sequence.length) {
+        const matched = sequence.every((expected, idx) => entries[idx].token === expected);
+        if (matched && (entries[entries.length - 1].ts - entries[0].ts) <= windowMs) {
+          entries = [];
+          return true;
+        }
+      }
+      return false;
+    },
+    reset() {
+      entries = [];
+    }
+  };
 }
 
 export function createSecretTapTracker({ requiredTaps = 7, windowMs = 4000 } = {}) {

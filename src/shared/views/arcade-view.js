@@ -9,6 +9,8 @@ import {
 import { formatDurationClock, formatSprintTimeMs, getActiveBuddy, getSprintMilestones, getUnlockedCompanions, isCompanionUnlocked } from '../progression.js';
 import { getSuperMeowSummary, loadSuperMeowSave } from '../../games/super-meow-training/state.js';
 import { getCatProfileById } from '../../games/super-meow-training/config.js';
+import { getSuperMeow2Summary, loadSuperMeow2Save } from '../../games/super-meow-training-2/state.js';
+import { getHeroById } from '../../games/super-meow-training-2/config.js';
 
 export function renderArcadeView({
   container,
@@ -16,6 +18,7 @@ export function renderArcadeView({
   games,
   deviceSettings = null,
   superSpecialEnabled = false,
+  superMeow2Enabled = false,
   secretToastMsg = ''
 }) {
   if (!container) return;
@@ -24,11 +27,51 @@ export function renderArcadeView({
   const effectiveDeviceSettings = deviceSettings || loadDeviceSettings(games);
   const profileOwnedGames = games.filter(g => g.assignedProfileId === activeProfile.id);
   const assignedGames = profileOwnedGames.filter(g => {
+    if (g.isSecretComboGame) return Boolean(superSpecialEnabled && superMeow2Enabled);
     if (g.isSecretDeviceGame) return Boolean(superSpecialEnabled);
     return isGamePackEnabled(effectiveDeviceSettings, g.id);
   });
 
   const renderGameCard = (game) => {
+    if (game.gameType === 'custom-world' && game.id === 'super-meow-training-2') {
+      const sm2Save = loadSuperMeow2Save();
+      const summary = getSuperMeow2Summary(sm2Save);
+      const selectedHero = getHeroById(summary.selectedHeroId);
+      return `
+        <button
+          type="button"
+          class="arcade-game-card featured super-meow-2-arcade-card"
+          data-card-theme="super-meow-2"
+          data-action="open-game"
+          data-game-id="${escapeHtml(game.id)}"
+        >
+          <div class="arcade-game-top">
+            <div class="arcade-buddy-thumb">
+              <img src="${escapeHtml(selectedHero.avatar)}" alt="${escapeHtml(selectedHero.name)}" />
+            </div>
+            <div class="arcade-game-title-wrap">
+              <div class="arcade-game-badges">
+                <span class="tribe-pill super-special-pill">${escapeHtml(game.gradeLabel)}</span>
+                ${game.authorCredit ? `<span class="author-credit-pill">✨ ${escapeHtml(game.authorCredit)}</span>` : ''}
+              </div>
+              <h3>${escapeHtml(game.title)}</h3>
+              <p>⚔️ Hero: ${escapeHtml(selectedHero.name)} (${escapeHtml(selectedHero.colorLabel)} • ${escapeHtml(selectedHero.archetype)})</p>
+            </div>
+          </div>
+          <p class="arcade-game-desc">${escapeHtml(game.cardDescription)}</p>
+          <div class="arcade-game-stats">
+            <span>⭐ Lv.${summary.heroLevel} • 🪙 ${summary.gold} Gold</span>
+            <span>🏆 Gold Drones: ${summary.goldDronesKilled} / 10</span>
+            <span>👑 Goma Wins: ${summary.gomaVictories}</span>
+          </div>
+          <div class="arcade-play-cta">
+            <span>Enter the Barn &amp; Hunt</span>
+            <span>Play →</span>
+          </div>
+        </button>
+      `;
+    }
+
     if (game.gameType === 'custom-world' && game.id === 'super-meow-training') {
       const meowSave = loadSuperMeowSave();
       const summary = getSuperMeowSummary(meowSave);

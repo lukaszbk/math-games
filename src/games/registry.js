@@ -8,6 +8,7 @@ import { ADDITION_SUBTRACTION_GAME } from './addition-subtraction/index.js';
 import { ADDITION_SUBTRACTION_FACTS_GAME } from './addition-subtraction-facts/index.js';
 import { HUNDREDS_CHART_GAME } from './hundreds-chart/index.js';
 import { SUPER_MEOW_TRAINING_GAME } from './super-meow-training/index.js';
+import { SUPER_MEOW_TRAINING_2_GAME } from './super-meow-training-2/index.js';
 
 export const GAMES = [
   FACTORS_AND_MULTIPLES_GAME,
@@ -22,7 +23,8 @@ export const GAMES = [
 ];
 
 export const SECRET_GAMES = [
-  SUPER_MEOW_TRAINING_GAME
+  SUPER_MEOW_TRAINING_GAME,
+  SUPER_MEOW_TRAINING_2_GAME
 ];
 
 export const ALL_GAMES = [
@@ -36,6 +38,7 @@ export function getGameById(id) {
   return GAMES_BY_ID[id] || null;
 }
 
-export function getVisibleGames(superSpecialEnabled = false) {
-  return superSpecialEnabled ? ALL_GAMES : GAMES;
+export function getVisibleGames(superSpecialEnabled = false, superMeow2Enabled = false) {
+  if (!superSpecialEnabled) return GAMES;
+  return GAMES.concat(SECRET_GAMES.filter(g => !g.isSecretComboGame || Boolean(superMeow2Enabled)));
 }

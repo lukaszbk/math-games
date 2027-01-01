@@ -3,27 +3,33 @@ import { SFX, setSoundEnabled } from './shared/audio.js';
 import { resolveStudyBuddyId } from './shared/progression.js';
 import {
   SUPER_SPECIAL_PROFILE,
+  createSecretComboTracker,
   createSecretTapTracker,
   getActiveProfile,
   getGameSave,
   isGamePackEnabled,
+  isSuperMeow2DeviceEnabled,
   isSuperSpecialDeviceEnabled,
   loadDeviceSettings,
   loadFamilyState,
   saveDeviceSettings,
   saveFamilyState,
+  setSuperMeow2DeviceEnabled,
   setSuperSpecialDeviceEnabled
 } from './shared/storage.js';
-import { renderArcadeView } from './shared/views/arcade-view.js?v=18';
-import { renderGameHubShell } from './shared/views/game-hub-view.js?v=18';
-import { createArenaController } from './shared/views/arena-view.js?v=18';
-import { createParentsController } from './shared/views/parents-view.js?v=18';
-import { createSuperMeowController } from './games/super-meow-training/controller.js?v=18';
+import { renderArcadeView } from './shared/views/arcade-view.js?v=19';
+import { renderGameHubShell } from './shared/views/game-hub-view.js?v=19';
+import { createArenaController } from './shared/views/arena-view.js?v=19';
+import { createParentsController } from './shared/views/parents-view.js?v=19';
+import { createSuperMeowController } from './games/super-meow-training/controller.js?v=19';
+import { createSuperMeow2Controller } from './games/super-meow-training-2/controller.js?v=19';
 
 let familyState = loadFamilyState(GAMES);
 let deviceSettings = loadDeviceSettings(GAMES);
 let superSpecialEnabled = isSuperSpecialDeviceEnabled();
+let superMeow2Enabled = isSuperMeow2DeviceEnabled();
 const secretTapTracker = createSecretTapTracker({ requiredTaps: 7, windowMs: 4000 });
+const secretComboTracker = createSecretComboTracker({ windowMs: 10000 });
 let secretToastMsg = '';
 let secretToastTimer = null;
 
@@ -35,6 +41,7 @@ let activeSanctuaryFilter = 'All';
 
 const shellEl = document.getElementById('shell-main');
 const superMeowEl = document.getElementById('super-meow-screen');
+const superMeow2El = document.getElementById('super-meow-2-screen');
 const arenaEl = document.getElementById('arena-screen');
 const confettiLayerEl = document.getElementById('confetti-layer');
 const modalResultsEl = document.getElementById('modal-results');
@@ -68,8 +75,35 @@ function showSecretToast(msg) {
 
 function isGameAvailableForProfile(game, profile) {
   if (!game || !profile || game.assignedProfileId !== profile.id) return false;
+  if (game.isSecretComboGame) return Boolean(superSpecialEnabled && superMeow2Enabled);
   if (game.isSecretDeviceGame) return Boolean(superSpecialEnabled);
   return isGamePackEnabled(deviceSettings, game.id);
+}
+
+function handleSecretComboToken(token) {
+  const route = parseRoute(window.location.hash);
+  if (route.screen !== 'arcade') return false;
+  if ((arenaController && arenaController.isActive()) || (superMeowController && superMeowController.isActive()) || (superMeow2Controller && superMeow2Controller.isActive())) {
+    return false;
+  }
+  if (secretComboTracker.tap(token)) {
+    superMeow2Enabled = !superMeow2Enabled;
+    setSuperMeow2DeviceEnabled(superMeow2Enabled);
+    if (superMeow2Enabled) {
+      superSpecialEnabled = true;
+      setSuperSpecialDeviceEnabled(true);
+      familyState.activeProfileId = SUPER_SPECIAL_PROFILE.id;
+      secretTapTracker.reset();
+      SFX.hatchFanfare();
+      showSecretToast('⚔️ SUPER MEOW TRIANING 2 unlocked in Super Special!');
+    } else {
+      SFX.tap();
+      showSecretToast('🔒 SUPER MEOW TRIANING 2 hidden on this device.');
+    }
+    renderCurrentView();
+    return true;
+  }
+  return false;
 }
 
 const VALID_GAME_TABS = new Set(['play', 'sanctuary', 'guide', 'parents']);
@@ -116,9 +150,39 @@ function getActiveContext() {
 let arenaController = null;
 let parentsController = null;
 let superMeowController = null;
+let superMeow2Controller = null;
 
 function renderCurrentView() {
   const route = parseRoute(window.location.hash);
+
+  if (route.screen === 'game' && route.gameId === 'super-meow-training-2') {
+    if (!superSpecialEnabled || !superMeow2Enabled) {
+      if (superMeow2Controller && superMeow2Controller.isActive()) superMeow2Controller.close();
+      shellEl.classList.remove('hidden');
+      window.history.replaceState(null, '', '#/');
+      renderArcadeView({
+        container: shellEl,
+        familyState,
+        games: getVisibleGames(superSpecialEnabled, false),
+        deviceSettings,
+        superSpecialEnabled,
+        superMeow2Enabled: false,
+        secretToastMsg
+      });
+      return;
+    }
+    if (superMeowController && superMeowController.isActive()) superMeowController.close();
+    shellEl.classList.add('hidden');
+    document.title = 'SUPER MEOW TRIANING 2';
+    if (superMeow2Controller && !superMeow2Controller.isActive()) {
+      superMeow2Controller.open();
+    }
+    return;
+  }
+
+  if (superMeow2Controller && superMeow2Controller.isActive()) {
+    superMeow2Controller.close();
+  }
 
   if (route.screen === 'game' && route.gameId === 'super-meow-training') {
     if (!superSpecialEnabled) {
@@ -128,9 +192,10 @@ function renderCurrentView() {
       renderArcadeView({
         container: shellEl,
         familyState,
-        games: getVisibleGames(false),
+        games: getVisibleGames(false, false),
         deviceSettings,
         superSpecialEnabled: false,
+        superMeow2Enabled: false,
         secretToastMsg
       });
       return;
@@ -154,9 +219,10 @@ function renderCurrentView() {
     renderArcadeView({
       container: shellEl,
       familyState,
-      games: getVisibleGames(superSpecialEnabled),
+      games: getVisibleGames(superSpecialEnabled, superMeow2Enabled),
       deviceSettings,
       superSpecialEnabled,
+      superMeow2Enabled,
       secretToastMsg
     });
     return;
@@ -218,6 +284,31 @@ function renderRoute() {
     arenaController.resetRound();
   }
 
+  if (route.screen === 'game' && route.gameId === 'super-meow-training-2') {
+    if (!superSpecialEnabled || !superMeow2Enabled) {
+      if (superMeow2Controller && superMeow2Controller.isActive()) superMeow2Controller.close();
+      parentsController.lock();
+      window.history.replaceState(null, '', '#/');
+      shellEl.classList.remove('hidden');
+      document.body.dataset.theme = 'parchment';
+      document.title = 'Family Math Arcade';
+      renderArcadeView({
+        container: shellEl,
+        familyState,
+        games: getVisibleGames(superSpecialEnabled, false),
+        deviceSettings,
+        superSpecialEnabled,
+        superMeow2Enabled: false,
+        secretToastMsg
+      });
+      return;
+    }
+    parentsController.lock();
+    familyState.activeProfileId = SUPER_SPECIAL_PROFILE.id;
+    renderCurrentView();
+    return;
+  }
+
   if (route.screen === 'game' && route.gameId === 'super-meow-training') {
     if (!superSpecialEnabled) {
       if (superMeowController && superMeowController.isActive()) superMeowController.close();
@@ -229,9 +320,10 @@ function renderRoute() {
       renderArcadeView({
         container: shellEl,
         familyState,
-        games: getVisibleGames(false),
+        games: getVisibleGames(false, false),
         deviceSettings,
         superSpecialEnabled: false,
+        superMeow2Enabled: false,
         secretToastMsg
       });
       return;
@@ -244,6 +336,9 @@ function renderRoute() {
 
   if (superMeowController && superMeowController.isActive()) {
     superMeowController.close();
+  }
+  if (superMeow2Controller && superMeow2Controller.isActive()) {
+    superMeow2Controller.close();
   }
   shellEl.classList.remove('hidden');
 
@@ -264,9 +359,10 @@ function renderRoute() {
       renderArcadeView({
         container: shellEl,
         familyState,
-        games: getVisibleGames(superSpecialEnabled),
+        games: getVisibleGames(superSpecialEnabled, superMeow2Enabled),
         deviceSettings,
         superSpecialEnabled,
+        superMeow2Enabled,
         secretToastMsg
       });
       return;
@@ -363,6 +459,18 @@ superMeowController = createSuperMeowController({
   }
 });
 
+superMeow2Controller = createSuperMeow2Controller({
+  mountEl: superMeow2El,
+  confettiLayerEl,
+  onExitToArcade: () => {
+    familyState.activeProfileId = superSpecialEnabled ? SUPER_SPECIAL_PROFILE.id : 'grade3';
+    navigateHash('#/');
+  },
+  onToggleSound: () => {
+    toggleSoundGlobal();
+  }
+});
+
 function toggleSoundGlobal() {
   familyState.soundOn = !familyState.soundOn;
   setSoundEnabled(familyState.soundOn);
@@ -374,7 +482,7 @@ function toggleSoundGlobal() {
   });
   persistFamily();
   if (familyState.soundOn) SFX.tap();
-  if (superMeowController.isActive()) {
+  if (superMeowController.isActive() || superMeow2Controller.isActive()) {
     return;
   }
   if (arenaController.isActive()) {
@@ -385,6 +493,9 @@ function toggleSoundGlobal() {
 }
 
 function handleDocumentClick(e) {
+  if (superMeow2Controller && superMeow2Controller.isActive()) {
+    if (superMeow2Controller.handleClick(e)) return;
+  }
   if (superMeowController && superMeowController.isActive()) {
     if (superMeowController.handleClick(e)) return;
   }
@@ -407,6 +518,8 @@ function handleDocumentClick(e) {
 
   switch (action) {
     case 'arcade-logo-secret-tap': {
+      // Hidden multi-button combo for SUPER MEOW TRIANING 2
+      if (handleSecretComboToken('logo')) return;
       // Hidden 7-tap device unlock for Super Special (no visible hints anywhere!)
       if (secretTapTracker.tap()) {
         superSpecialEnabled = !superSpecialEnabled;
@@ -429,6 +542,9 @@ function handleDocumentClick(e) {
     case 'select-profile': {
       SFX.tap();
       const pid = actionEl.dataset.profileId;
+      if (pid === 'grade3' || pid === 'grade1') {
+        if (handleSecretComboToken(pid)) return;
+      }
       if (pid === SUPER_SPECIAL_PROFILE.id && superSpecialEnabled) {
         familyState.activeProfileId = SUPER_SPECIAL_PROFILE.id;
         renderCurrentView();
@@ -447,8 +563,8 @@ function handleDocumentClick(e) {
       const profile = getActiveProfile(familyState, superSpecialEnabled);
       const targetGame = getGameById(gid);
       if (!isGameAvailableForProfile(targetGame, profile)) return;
-      if (targetGame.id === 'super-meow-training') {
-        navigateHash('#/game/super-meow-training');
+      if (targetGame.id === 'super-meow-training' || targetGame.id === 'super-meow-training-2') {
+        navigateHash(`#/game/${targetGame.id}`);
         return;
       }
       currentTab = 'play';
@@ -467,6 +583,7 @@ function handleDocumentClick(e) {
       return;
     case 'toggle-sound':
       toggleSoundGlobal();
+      handleSecretComboToken('sound');
       return;
     case 'switch-tab': {
       SFX.tap();
@@ -542,6 +659,9 @@ document.addEventListener('change', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (superMeow2Controller && superMeow2Controller.isActive()) {
+    if (superMeow2Controller.handleKeyDown(e)) return;
+  }
   if (superMeowController && superMeowController.isActive()) {
     if (superMeowController.handleKeyDown(e)) return;
   }
@@ -562,6 +682,9 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => {
+  if (superMeow2Controller && superMeow2Controller.isActive()) {
+    superMeow2Controller.handleResize();
+  }
   if (superMeowController && superMeowController.isActive()) {
     superMeowController.handleResize();
   }

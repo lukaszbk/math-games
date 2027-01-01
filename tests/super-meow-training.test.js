@@ -89,7 +89,7 @@ test('Super Special is strictly hidden by default on fresh devices and toggled p
   assert.equal(getVisibleGames(false).some(g => g.id === GAME_ID), false);
   assert.equal(getVisibleGames(true).some(g => g.id === GAME_ID), true);
   assert.ok(getGameById(GAME_ID));
-  assert.equal(ALL_GAMES.length, GAMES.length + 1);
+  assert.equal(ALL_GAMES.length, GAMES.length + SECRET_GAMES.length);
 
   // Hidden in Arcade view by default
   const family = createDefaultFamilyState(GAMES);
